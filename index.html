@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn Zcash threshold signing with real RedPallas cryptography. Form a quorum, sign a message, test failures, and verify a public transcript locally." />
+  <meta name="theme-color" content="#111210" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://frost-drill.vercel.app/" />
+  <link rel="canonical" href="https://frost-drill.vercel.app/" />
+  <meta property="og:title" content="FROST Drill — Trust is a group effort." />
+  <meta property="og:description" content="Create a real 2-of-3 signature. Break the process. See what holds." />
+  <meta property="og:image" content="https://frost-drill.vercel.app/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://frost-drill.vercel.app/og.png" />
+  <link rel="preload" as="image" href="./art/zcash-threshold.jpg" fetchpriority="high" />
+  <title>FROST Drill — Trust is a group effort.</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+</head>
+<body data-view="landing">
+  <a class="skip" href="#lab">Skip to the signing lab</a>
+  <header class="topbar">
+    <a class="wordmark" href="#home" aria-label="FROST Drill home"><span>FROST DRILL</span></a>
+    <nav aria-label="Main navigation"><a class="protocol-link" href="#protocol">The protocol</a><button id="guide-open" class="nav-button">Field guide</button><a class="nav-cta" href="#lab">Enter the lab <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main>
+    <div id="landing-view">
+      <section class="hero" aria-labelledby="headline">
+        <img class="hero-art" src="./art/zcash-threshold.jpg" alt="Concept illustration: Alice and Bob contribute to one Zcash signature; Carol stands by." width="1536" height="1024" fetchpriority="high">
+        <div class="hero-copy"><h1 id="headline"><span>FROST</span><span>DRILL</span></h1><h2>Trust is a group effort.</h2><p>Create a real 2-of-3 signature.<br>Break the process. See what holds.</p>
+          <div class="hero-actions"><button id="start-guided" class="button button-accent"><span class="play-icon" aria-hidden="true">▶</span> Start a guided drill</button><a class="link-action" href="#lab">Explore the lab <span aria-hidden="true">↗</span></a></div><p class="hero-caption">Demo keys. Real RedPallas cryptography.</p>
+        </div>
+        <p class="hero-art-note">2 of 3 participants / 1 signature<span>Concept illustration</span></p>
+        <div class="hero-foot"><span class="hero-zcash"><img src="./brand/zcash-white.svg" width="32" height="32" alt="" aria-hidden="true">Built on Zcash</span><span>Two rounds. One signature.</span><a href="#protocol">Scroll to explore <span aria-hidden="true">↓</span></a></div>
+      </section>
+      <section id="protocol" class="protocol-intro" aria-labelledby="protocol-heading">
+        <div class="protocol-copy"><span class="section-index">THE IDEA / 01</span><h2 id="protocol-heading">NO ONE<br>SIGNS ALONE.</h2><p>One key is a single point of control. FROST lets a group share the responsibility of signing, without combining their secret shares.</p><p class="subtle">In this drill, any two of three participants can produce one ordinary signature. Pick your pair.</p></div>
+        <div class="quorum-preview" aria-label="Choose participants for your drill"><div class="preview-people"><button data-preview-signer="1" aria-pressed="true"><span class="person-symbol" aria-hidden="true">A</span><strong>Alice</strong><span class="preview-state">Selected</span></button><button data-preview-signer="2" aria-pressed="true"><span class="person-symbol" aria-hidden="true">B</span><strong>Bob</strong><span class="preview-state">Selected</span></button><button data-preview-signer="3" aria-pressed="false"><span class="person-symbol" aria-hidden="true">C</span><strong>Carol</strong><span class="preview-state">Standing by</span></button></div><svg class="preview-wires" viewBox="0 0 600 125" aria-hidden="true"><path data-preview-wire="1"/><path data-preview-wire="2"/><path data-preview-wire="3"/></svg><div class="preview-seal" aria-hidden="true">ƒ</div><p id="preview-quorum">2 of 3 selected. Your quorum is ready.</p><a href="#lab" class="ink-link">Take this pair into the lab <span aria-hidden="true">↗</span></a><small>Illustration only. Actual signing happens in the lab.</small></div>
+      </section>
+      <section class="method" aria-labelledby="method-title"><div class="method-heading"><span class="section-index">THE PROCESS / 02</span><h2 id="method-title">COOPERATE.<br>THEN VERIFY.</h2><p>A signature is the result.<br>The interesting part is how you get there.</p></div><div class="method-phases"><article><span>01 / COMMIT</span><h3>Make a promise.</h3><p>Each signer creates fresh secret nonces and sends public commitments. The message and signing group are fixed for this attempt.</p></article><article><span>02 / SIGN</span><h3>Contribute a share.</h3><p>Selected participants produce signature shares. Secret key shares stay with their signers; the coordinator receives only the contributions.</p></article><article><span>03 / VERIFY</span><h3>Let the math decide.</h3><p>The coordinator checks and combines the shares. An ordinary RedDSA verifier checks the final signature. Change the message and it fails.</p></article></div></section>
+      <section class="closing"><div><span class="section-index">THE EXPERIMENT / 03</span><h2>MAKE IT.<br><em>THEN BREAK IT.</em></h2></div><div><p>Withhold a share. Corrupt a contribution. Change the message. Find the point where trust becomes a verifiable result.</p><button id="start-guided-bottom" class="button button-accent">Start your first drill <span aria-hidden="true">↗</span></button><p class="closing-disclosure">A single-browser rehearsal with temporary keys and a trusted dealer. Messages only. No transactions or funds.</p></div></section>
+    </div>
+    <div id="lab-view" class="lab-view" hidden>
+      <div class="lab-heading"><div><a href="#home" class="back-link"><span aria-hidden="true">←</span> Back to the observatory</a><h1 id="lab-title" tabindex="-1">THE SIGNING ROOM<span class="accent">.</span></h1><p>Three participants. A shared key. A signature you can check.</p></div><div class="lab-mode"><button id="guided-toggle" aria-pressed="false">Guided drill</button><a href="#verify">Verify a transcript <span aria-hidden="true">↗</span></a></div></div>
+      <div class="scope-note"><span class="scope-symbol" aria-hidden="true">◎</span><p><strong>Rehearsal mode.</strong> All three signers run in this browser with temporary demo keys. This signs messages, not Zcash transactions.</p><span class="engine-state" id="engine-state">Loading engine</span></div>
+      <div id="drill-coach" class="drill-coach" hidden><span id="coach-step">YOUR FIRST DRILL / 01</span><div><h2 id="coach-title">First, form the group.</h2><p id="coach-body">Generate temporary keys, then pick any two signers. No wallet or funds needed.</p></div><button id="coach-close" class="icon-button" aria-label="Leave guided mode">×</button></div>
+    <ol class="steps" aria-label="Signing progress">
+      <li data-step="1" aria-current="step"><span>01</span> Set the quorum</li>
+      <li data-step="2"><span>02</span> Commit</li>
+      <li data-step="3"><span>03</span> Sign</li>
+      <li data-step="4"><span>04</span> Verify</li>
+    </ol>
+
+    <section id="lab" class="workspace" aria-label="Interactive signing laboratory">
+      <div class="room" data-stage="0" data-verdict="none">
+        <div class="panel-heading"><div><span class="technical">SIGNING CEREMONY</span><h2 id="scene-title">Choose who signs.</h2></div><span id="quorum-count">2 of 3 required</span></div>
+        <div class="signers">
+          <label class="signer selected" data-signer="1"><span class="signer-id">PARTICIPANT 01</span><span class="monogram">A</span><strong>Alice</strong><span class="selection"><input type="checkbox" value="1" checked aria-label="Select Alice"><span class="signer-state">Selected to sign</span></span><span class="signer-detail">Waiting for demo keys</span></label>
+          <label class="signer selected" data-signer="2"><span class="signer-id">PARTICIPANT 02</span><span class="monogram">B</span><strong>Bob</strong><span class="selection"><input type="checkbox" value="2" checked aria-label="Select Bob"><span class="signer-state">Selected to sign</span></span><span class="signer-detail">Waiting for demo keys</span></label>
+          <label class="signer" data-signer="3"><span class="signer-id">PARTICIPANT 03</span><span class="monogram">C</span><strong>Carol</strong><span class="selection"><input type="checkbox" value="3" aria-label="Select Carol"><span class="signer-state">Standing by</span></span><span class="signer-detail">Waiting for demo keys</span></label>
+        </div>
+        <div class="wiring" aria-hidden="true"><svg viewBox="0 0 600 100" preserveAspectRatio="none"><path data-wire="1" d="M100 0v22Q100 55 140 55H270Q300 55 300 100"/><path data-wire="2" d="M300 0v100"/><path data-wire="3" d="M500 0v22Q500 55 460 55H330Q300 55 300 100"/></svg><span id="wire-label">PUBLIC CONTRIBUTIONS</span></div>
+        <div class="coordinator"><div class="signature-seal" aria-hidden="true"><svg viewBox="0 0 80 80"><circle class="seal-orbit" cx="40" cy="40" r="34"/><path class="seal-sign" d="M17 49c17-8 37-27 31-31-8-4-32 42-19 44 6 2 13-12 19-13 7-2 5 4 14-2"/><path class="seal-cross" d="m28 28 24 24m0-24L28 52"/></svg></div><div><h3 id="coordinator-title">Coordinator</h3><p id="coordinator-note">Combines signature shares, not secret keys.</p></div><span id="coordinator-state" class="technical">NOT STARTED</span></div>
+        <div class="keyline"><span>Group public key</span><code id="group-key">Generate a demo group to reveal its public key.</code><button id="copy-group" class="copy-button" aria-label="Copy group public key" disabled>Copy</button></div>
+        <div id="randomized-row" class="keyline" hidden><span>Randomized key</span><code id="randomized-key"></code><button id="copy-randomized" class="copy-button" aria-label="Copy randomized public key">Copy</button></div>
+        <div id="verdict" class="verdict" role="status" aria-live="polite" hidden><strong id="verdict-title"></strong><p id="verdict-detail"></p><details><summary>Inspect the signature</summary><code id="signature-bytes"></code></details></div>
+      </div>
+
+      <aside class="experiment" aria-labelledby="experiment-title">
+        <span class="technical">YOUR CONTROLS</span><h2 id="experiment-title">Set the intention.</h2>
+        <label for="message">Message to sign</label>
+        <textarea id="message" rows="3" maxlength="2048" spellcheck="false">Approve the community workshop</textarea>
+        <div class="field-meta"><span id="message-hint">A message, not a transaction.</span><span id="byte-count">30 / 2048 bytes</span></div>
+        <div class="pair-label"><strong>Signing quorum</strong><span>Pick any two, or all three.</span></div>
+        <p id="stage-help" class="stage-help">Start by generating three temporary key shares with a trusted dealer.</p>
+        <p id="app-error" class="error-text" role="alert" hidden></p>
+        <button id="primary" class="primary" disabled>Loading cryptography…</button>
+        <button id="retry-load" class="secondary" hidden>Retry loading</button>
+        <div class="round-actions"><button id="fresh-round" class="secondary" disabled>Fresh signing round</button><button id="new-group" class="text-button" disabled>New group</button></div>
+        <div id="failure-controls" class="failures" hidden>
+          <h3 class="failure-title">Now, break the process.</h3><label for="failure-mode">Choose a failure</label>
+          <select id="failure-mode"><option value="missing">Withhold one signature share</option><option value="corrupt">Corrupt Alice’s signature share</option><option value="message">Change the signed message</option></select>
+          <div id="changed-message-field" hidden><label for="changed-message">Message to verify instead</label><textarea id="changed-message" rows="2">Approve a different workshop</textarea></div>
+          <button id="run-failure" class="secondary">Run failure test</button>
+          <p id="failure-explanation" class="help">Once a signing set is committed, dropping a share aborts that attempt. Start a fresh round with another pair.</p>
+        </div>
+        <div class="lesson"><span class="technical" id="lesson-label">WHAT YOU’LL LEARN</span><h3 id="lesson-title">A share is not a signature.</h3><p id="lesson-body">Two participants cooperate to create one ordinary signature. Neither secret share is sent to the coordinator.</p><button id="guide-inline" class="text-button">How this relates to Zcash</button></div>
+      </aside>
+    </section>
+
+    <section class="protocol-log" aria-label="Protocol log"><div class="protocol-title"><h2>Protocol log</h2><span class="technical">PUBLIC EVENTS ONLY</span></div><ol id="log" aria-live="polite"><li><span class="log-index">00</span><span>Loading the local WebAssembly engine…</span></li></ol></section>
+
+    <section id="verify" class="evidence" aria-labelledby="evidence-title">
+      <div class="evidence-intro"><p class="technical">THE EVIDENCE</p><h2 id="evidence-title">TRUST THE<br><em>VERIFICATION.</em></h2><p>Export a public transcript and verify its message, signature, and randomized key here or with the Rust CLI. No secret shares or nonces are exported.</p><button id="export" class="secondary" disabled>Export public transcript</button></div>
+      <div class="verifier"><label for="transcript-file">Verify an exported transcript</label><div class="file-drop"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h10l6 6v20H8Zm10 0v7h6M16 15v9m-4-5 4-4 4 4"/></svg><input id="transcript-file" type="file" accept=".json,application/json"></div><p class="help">Choose a FROST Drill JSON file, up to 64 KiB. It stays on your device.</p><div id="import-result" class="import-result" role="status" aria-live="polite">No transcript loaded.</div><p class="verification-limit">A valid signature authenticates the included message under the included key. Compare that key through a trusted channel. Signer names and threshold annotations are not authenticated. This is not proof of payment.</p></div>
+    </section>
+
+    <details class="public-values"><summary>Inspect the public protocol values</summary><p>These are verifying shares, commitments, and signature shares—not secret signing shares or nonces.</p><pre id="public-values">Generate a demo group first.</pre></details>
+    </div>
+  </main>
+  <footer><a class="footer-wordmark" href="#home">FROST DRILL</a><div><p>An experiment in shared responsibility.</p><span>Built for Build on Zcash · MIT licensed</span></div><a href="https://frost.zfnd.org/" target="_blank" rel="noopener noreferrer">ZF FROST reference <span aria-hidden="true">↗</span></a></footer>
+
+  <dialog id="guide" aria-labelledby="guide-title"><div class="dialog-heading"><h2 id="guide-title">A field guide to FROST</h2><button id="guide-close" class="small-button" autofocus>Close</button></div>
+    <p>FROST stands for Flexible Round-Optimized Schnorr Threshold signatures. Here, any two of three participants can cooperate to make one signature.</p>
+    <h3>What happens in each round?</h3><ol class="guide-list"><li><strong>Set the quorum.</strong> A trusted dealer generates the group and its secret shares. Choose the participants for this attempt.</li><li><strong>Commit.</strong> Each selected signer creates fresh secret nonces and shares only public commitments. The coordinator constructs a signing package.</li><li><strong>Sign.</strong> Each participant checks the same message and signing set, then produces a signature share. This lab consumes each nonce once.</li><li><strong>Verify.</strong> The coordinator validates and combines the shares. An ordinary RedDSA verifier then checks the final signature.</li></ol>
+    <h3>Why RedPallas?</h3><p>Zcash Orchard uses RedPallas for spend authorization. This lab uses the Foundation’s <code>reddsa</code> implementation and re-randomized FROST: a fresh randomized verifying key is derived for each signing round while the underlying group key stays the same.</p>
+    <h3>What does a failure mean?</h3><p>A missing or corrupted share causes aggregation to reject this signing attempt. To use another pair, create fresh commitments in a new round. Changing the message after signing causes final signature verification to fail.</p>
+    <h3>What this rehearsal does not do</h3><p>All three participants and the trusted dealer run in one browser. It does not provide independent custody, distributed key generation, authenticated transport, transaction construction, zero-knowledge proofs, or broadcasting. ZIP 312 and the upstream FROST integration are experimental. Use demo keys only.</p>
+    <p>Export verification proves only that a signature matches its included message and randomized public key. It does not establish the identity of signers, a relationship to a wallet, or that funds moved.</p>
+    <nav class="references" aria-label="Technical sources"><a href="https://frost.zfnd.org/" target="_blank" rel="noopener noreferrer">ZF FROST Book</a><a href="https://zips.z.cash/zip-0312" target="_blank" rel="noopener noreferrer">ZIP 312</a><a href="https://github.com/ZcashFoundation/reddsa/tree/0.5.2" target="_blank" rel="noopener noreferrer">RedDSA source</a></nav>
+  </dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

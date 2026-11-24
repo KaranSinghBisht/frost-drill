@@ -1,0 +1,14 @@
+node_modules/
+dist/
+public/wasm/
+target/
+test-results/
+playwright-report/
+.DS_Store
+.vercel/
+.vercel
+.env*
+
+.superstack/
+release/
+docs/demo/raw/

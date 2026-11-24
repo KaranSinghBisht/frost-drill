@@ -1,0 +1,163 @@
+# FROST Drill
+
+**A Zcash signing laboratory: make a real 2-of-3 RedPallas threshold signature, then test what breaks it.**
+
+**Live demo: [frost-drill.vercel.app](https://frost-drill.vercel.app)** · **[Watch the app walkthrough](https://frost-drill.vercel.app/demo.mp4)**
+
+Built from scratch for Zcash India’s **Build on Zcash** bounty. Categories: **FROST-based ideas** and **Education & Adoption**. MIT licensed.
+
+![FROST Drill — Trust is a group effort](docs/landing-desktop.png)
+
+## The experience
+
+A Zcash-specific threshold-signing illustration opens into an interactive protocol lab. Choose your pair on the
+landing page and carry it into the lab, or start a guided drill that explains each real engine step.
+Commitment paths, signature shares, and the final seal reflect actual signing and verification state.
+Withhold or corrupt a contribution and the diagram identifies the rejected path.
+
+The lab and transcript verifier have direct links at `/#lab` and `/#verify`. Navigating back to the
+observatory preserves your temporary signing session. The artwork is illustrative; all cryptographic
+verdicts come from the Rust engine.
+
+![The FROST Drill signing room](docs/lab-desktop.png)
+
+## Who it is for
+
+Zcash learners, wallet developers, and workshop facilitators who want to see the difference between secret key shares, public nonce commitments, signature shares, and an aggregate signature. Every result is computed with real Rust cryptography compiled to WebAssembly. There are no hardcoded success or failure verdicts.
+
+## Try the experiment
+
+1. **Generate a demo group.** A trusted dealer creates three temporary secret shares and a group public key with a threshold of two.
+2. **Choose Alice, Bob, Carol, or all three.** Enter a message and create fresh nonce commitments. This fixes the message and the signing set for this attempt.
+3. **Produce signature shares.** Each selected participant uses its secret share and one-use nonces. The nonces are consumed before the signing operation can be retried.
+4. **Aggregate and verify.** FROST validates and combines the shares. The ordinary `reddsa::VerificationKey<orchard::SpendAuth>` verifier independently checks the resulting RedPallas signature.
+5. **Test a failure.** Withhold a committed signer’s share, replace a share with a zero scalar, or change the message being verified. Aggregation or verification rejects the altered attempt.
+6. **Try another pair.** Start a fresh round, switch signers, and sign again. The group key stays the same; commitments and the randomized verifying key change.
+7. **Check outside the session.** Export the public transcript, then verify it in a fresh browser session or with the native Rust CLI.
+
+An aborted attempt cannot silently switch to another pair: it needs a fresh signing round. No nonce reuse demonstration or private-key reconstruction is implemented.
+
+## Run locally
+
+Prerequisites: **Node.js 22.12+** (or a supported newer version), npm, and stable Rust installed through [Rustup](https://rustup.rs/). The first build downloads dependencies and the wasm-bindgen helper. No API keys, accounts, wallet connection, funds, or Zcash node are needed.
+
+```sh
+rustup target add wasm32-unknown-unknown --toolchain stable
+npm ci
+npm run build
+npm run dev
+```
+
+Open the URL Vite prints, usually `http://127.0.0.1:5173`. For the production build:
+
+```sh
+npm run preview
+```
+
+Serve `dist/` through any static HTTPS host. The relative Vite base supports a GitHub Pages project subdirectory. WebAssembly must be served as `application/wasm`; do not open `index.html` directly with `file://`. No server application or database is needed. Static hosting receives ordinary asset requests, including the visitor’s IP, but the app does not send it messages, keys, transcripts, or signing data. Once the engine has loaded, the lab works without a network connection. There is no service worker for offline reloads.
+
+The build helper resolves Rustup’s stable compiler explicitly because some Macs also have Homebrew Rust on their PATH.
+
+## Verify a browser export with Rust
+
+```sh
+cargo run --manifest-path crates/crypto/Cargo.toml --example verify -- /path/to/transcript.json
+```
+
+The CLI prints a JSON report and returns exit code `0` for a valid message/signature/key tuple, and a nonzero code for invalid signatures or malformed files. Try changing one character in `message` while retaining the signature. [An example public transcript](docs/example-public-transcript.json) is included for convenience; the app generates fresh keys for your own run.
+
+### What a valid transcript proves
+
+A valid signature matches the **included message and randomized public key**. A file can supply a different key and a signature made by that key, so compare the key through an independently trusted channel before attributing it to anyone. Signer IDs, threshold, and context are **unauthenticated annotations**. A transcript is neither proof of signer identity nor proof of a Zcash payment.
+
+Exports contain the message, randomized public key, signature, and explanatory metadata. Secret signing shares, secret nonces, and randomizer seeds are not exported. Messages are visible in exported files.
+
+## How it works
+
+```mermaid
+flowchart TD
+  Dealer[Trusted dealer: temporary 2-of-3 group] --> A[Alice secret share]
+  Dealer --> B[Bob secret share]
+  Dealer --> C[Carol secret share]
+  A --> R1[Selected signers create fresh nonce commitments]
+  B --> R1
+  C --> R1
+  R1 --> Package[Coordinator fixes message and signing set]
+  Package --> R2[Selected signers create signature shares]
+  R2 --> Aggregate[FROST validates and aggregates shares]
+  Aggregate --> Verify[Ordinary RedDSA verifier checks final signature]
+  Verify --> Export[Public transcript: message + key + signature]
+```
+
+- **Cryptography:** Zcash Foundation `reddsa = 0.5.2` with the experimental `frost` feature, using `frost-core` / `frost-rerandomized` 3.0.0 and the RedPallas ciphersuite.
+- **Re-randomization:** `RandomizedParams::new_from_commitments`, then `sign_with_randomizer_seed` and `aggregate`.
+- **Browser boundary:** the Rust engine holds secret shares and nonces in WASM memory. JavaScript receives public snapshots. This boundary is an implementation separation, not protection against malicious code executing in the same browser.
+- **Randomness:** OS randomness natively and browser Web Crypto via `getrandom` in WASM.
+- **Frontend:** TypeScript, HTML, CSS, Vite; self-hosted Anton, Manrope, and IBM Plex Mono. No runtime UI framework, analytics, remote fonts, wallet extension, or remote API. Font licenses ship in `public/licenses/`.
+- **Storage:** no localStorage, cookies, IndexedDB, or saved keys. Reloading loses the demo group. This does not promise secure erasure from browser or system memory.
+
+The `reddsa` version is pinned because the 0.6 series no longer exposes the same FROST integration. ZIP 312 and the upstream FROST feature remain experimental; this app is not audited. Dependencies are reused through their published libraries; the application and its tests are new code.
+
+## Mainnet or testnet?
+
+**Neither.** This is a local signature-protocol rehearsal. RedPallas is used for Orchard spend authorization, but these arbitrary message signatures are not transactions. The app does not construct a PCZT, build a Zcash transaction, generate a zero-knowledge proof, request a wallet seed, connect to mainnet/testnet, or broadcast anything.
+
+All three signers and the trusted dealer share one browser process. The app does **not** provide independent custody, distributed key generation, authenticated communication, a production coordinator, or a usable multisignature wallet. The coordinator role is modeled separately in code, but the application process holds all demo shares. Never use these keys to hold funds.
+
+## Validation
+
+```sh
+npm run test:crypto
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+The Rust suite covers all signer pairs and all three signers; missing and corrupted shares; edited messages; invalid signer sets; UTF-8 byte limits; nonce reuse prevention; fresh-round key behavior; malformed transcripts; tampering; and the limit on authenticated metadata.
+
+**11 Rust tests and 17 browser tests pass locally.** The browser suite exercises actual WASM signing,
+downloaded transcript verification with the native CLI, failure/recovery paths, new signer pairs,
+offline operation after loading, engine-load recovery, unsafe file input, guided mode, route state,
+participant selection from the landing, and phone/tablet/desktop widths. Axe checks cover the landing,
+lab, and field guide against WCAG A/AA rules; these automated checks do not replace a full accessibility
+audit. Screenshots are saved under `docs/`.
+
+## Package for Vercel
+
+Build and test locally, then package the exact static output. This avoids requiring a Rust/WASM
+toolchain inside Vercel's remote build environment:
+
+```sh
+npm run build
+npm run test
+npm run package:vercel
+# Link your own Vercel project, then deploy the tested artifact:
+vercel deploy --prebuilt --prod
+```
+
+The packaging script creates `.vercel/output/` using Vercel's Build Output API. It includes the
+WebAssembly MIME override, immutable caching for hashed assets, and security headers with a CSP that
+allows the same-origin WASM engine. No credentials or repository source files are packaged.
+
+## Scope and next steps
+
+The MVP’s contribution is a Zcash-specific, inspectable signing and failure rehearsal, with exported evidence verifiable through the ordinary RedDSA API. General FROST demos and the Foundation’s CLI already exist; this is not a new cryptographic protocol.
+
+Next: independent participant contexts, authenticated message exchange, distributed key generation, and a carefully scoped PCZT/testnet workflow. Those require a different security model and are outside this submission.
+
+## Sources and acknowledgments
+
+- [ZF FROST Book](https://frost.zfnd.org/)
+- [Zcash Foundation FROST tools](https://github.com/ZcashFoundation/frost-tools)
+- [Pinned RedPallas implementation and example](https://github.com/ZcashFoundation/reddsa/tree/0.5.2/src/frost)
+- [ZIP 312: FROST for Zcash](https://zips.z.cash/zip-0312)
+- [Zcash protocol specification](https://zips.z.cash/protocol/protocol.pdf)
+- [Existing general Ed25519 FROST educational demo](https://github.com/systemslibrarian/crypto-lab-frost-threshold), reviewed for differentiation; no code reused.
+
+The [1:47 app walkthrough](https://frost-drill.vercel.app/demo.mp4) records real signing, message tampering, missing-share rejection, a different signer pair, and public transcript verification. It uses synthetic narration and chapter captions; the cryptographic outcomes are produced by the running app. See [the narration and timing](docs/demo/timeline.json).
+
+The Telegram submission draft is prepared in the parent folder’s `SUBMISSION.md`. Public source publication and sending the Telegram entry remain manual steps.
+
+## License
+
+[MIT](LICENSE), by Karan Singh Bisht. Upstream dependencies retain their respective licenses. Zcash marks remain the property of their respective owners. See [asset provenance](docs/ASSETS.md) for the illustration, official mark, fonts, and demo production. Generated design references in `docs/` are mockups, not screenshots of the running app.

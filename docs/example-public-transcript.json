@@ -1,0 +1,15 @@
+{
+  "format": "frost-drill-public-transcript",
+  "version": 1,
+  "suite": "FROST-RedPallas-BLAKE2b512",
+  "message": "Approve the community workshop",
+  "randomized_verifying_key": "3280d65c3c48679aa29894c25ba5964dc1b7281fd2454f6ad1558d1f4a3e971f",
+  "signature": "d870bb558abe744ec1bb4146b35badb59a42841ef5dadd66935ec08006847bb2492a4d7f9a38a50c1d6e8309b05e86201e40c4a9203c472e58f56373dcb7e117",
+  "signer_ids": [
+    1,
+    2
+  ],
+  "threshold": 2,
+  "total_signers": 3,
+  "context": "Single-browser trusted-dealer rehearsal; annotations do not prove participation or payment."
+}

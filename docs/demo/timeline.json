@@ -1,0 +1,70 @@
+{
+  "duration": 106.564126,
+  "narration": "Local macOS Samantha synthetic voice, 185 words per minute",
+  "footage": "Real application; assertions verify every displayed outcome",
+  "scenes": [
+    {
+      "chapter": "THE EXPERIMENT",
+      "caption": "Real Zcash cryptography. Temporary demo keys.",
+      "narration": "FROST Drill is a hands-on Zcash signing lab. Create a real two-of-three RedPallas signature, using the signature scheme used by Zcash Orchard. These are temporary demo keys.",
+      "start": 0,
+      "duration": 11.510068
+    },
+    {
+      "chapter": "01 / SET THE QUORUM",
+      "caption": "Three participants. Any two can sign.",
+      "narration": "A trusted dealer creates three temporary secret shares. Alice and Bob are selected for this round. All three participants run inside this browser, so this is an educational rehearsal.",
+      "start": 11.510068,
+      "duration": 11.981224
+    },
+    {
+      "chapter": "02 / COMMIT",
+      "caption": "Fresh nonces. Public commitments.",
+      "narration": "The selected participants create fresh secret nonces and send public commitments. The message and signing set are now fixed. Secret shares and nonces remain inside the WebAssembly engine.",
+      "start": 23.491292,
+      "duration": 12.066757
+    },
+    {
+      "chapter": "03 / SIGN AND VERIFY",
+      "caption": "Two contributions become one verified signature.",
+      "narration": "Each participant produces a signature share. The coordinator combines them, and the ordinary Red D S A verifier checks the final signature. This result comes from real Rust cryptography.",
+      "start": 35.558049000000004,
+      "duration": 12.365125
+    },
+    {
+      "chapter": "04 / CHANGE THE MESSAGE",
+      "caption": "The signature fails when the message changes.",
+      "narration": "Now change the message after signing. Verification rejects the altered message. The failure is a real cryptographic check, not a simulated warning.",
+      "start": 47.923174,
+      "duration": 10.18
+    },
+    {
+      "chapter": "05 / WITHHOLD A SHARE",
+      "caption": "A committed signer cannot silently drop out.",
+      "narration": "Withhold one of the committed signature shares. Aggregation rejects the attempt. To use another pair, start a fresh round with fresh commitments.",
+      "start": 58.103174,
+      "duration": 9.711383
+    },
+    {
+      "chapter": "06 / TRY ANOTHER PAIR",
+      "caption": "Alice and Carol sign. The group key stays the same.",
+      "narration": "Start a new round and select Alice and Carol. This pair can sign too. The group public key stays the same, while nonce commitments and the randomized verifying key change.",
+      "start": 67.81455700000001,
+      "duration": 10.965896
+    },
+    {
+      "chapter": "07 / EXPORT AND CHECK",
+      "caption": "A public transcript verifies independently.",
+      "narration": "Export the public transcript and load it into the verifier. It contains the message, public key, and signature, with no secret shares or nonces. A native Rust verifier is also included.",
+      "start": 78.78045300000001,
+      "duration": 12.863492
+    },
+    {
+      "chapter": "BUILT ON ZCASH",
+      "caption": "Messages only. No transactions, custody, or funds.",
+      "narration": "This is a single-browser, trusted-dealer rehearsal. It signs messages, not Zcash transactions, and provides no distributed custody. The source is M I T licensed. Try the working demo at frost drill dot vercel dot app.",
+      "start": 91.643945,
+      "duration": 14.920181
+    }
+  ]
+}
