@@ -1,23 +1,18 @@
 # FROST Drill
 
-**A Zcash signing laboratory: make a real 2-of-3 RedPallas threshold signature, then test what breaks it.**
+Can Alice and Bob finish a 2-of-3 signing round if Carol commits and then withholds her share? Make a prediction. The browser runs both attempts with real Zcash RedPallas cryptography, shows the coordinator’s verdict, and lets you download the signature from the successful round.
 
-**Live demo: [frost-drill.vercel.app](https://frost-drill.vercel.app)** · **[Watch the app walkthrough](https://frost-drill.vercel.app/demo.mp4)**
+**[Try the dropout challenge](https://frost-drill.vercel.app/#challenge) · [Open the signing lab](https://frost-drill.vercel.app/#lab) · [Watch the 77-second walkthrough](https://frost-drill.vercel.app/demo.mp4)**
 
-Built from scratch for Zcash India’s **Build on Zcash** bounty. Categories: **FROST-based ideas** and **Education & Adoption**. MIT licensed.
+Built for Zcash India’s **Build on Zcash** bounty in FROST-based ideas and Education & Adoption. MIT licensed.
 
-![FROST Drill — Trust is a group effort](docs/landing-desktop.png)
+![FROST Drill hero. Two active participants contribute to one Zcash signature.](docs/landing-hero.png)
 
-## The experience
+## Try it in a workshop
 
-A Zcash-specific threshold-signing illustration opens into an interactive protocol lab. Choose your pair on the
-landing page and carry it into the lab, or start a guided drill that explains each real engine step.
-Commitment paths, signature shares, and the final seal reflect actual signing and verification state.
-Withhold or corrupt a contribution and the diagram identifies the rejected path.
+Give learners one minute to predict the outcome and inspect both rounds. Ask which public key stayed the same, which changed, and why meeting the threshold was insufficient in the first attempt. Each prediction creates a temporary group and preserves any signing session already open in the lab.
 
-The lab and transcript verifier have direct links at `/#lab` and `/#verify`. Navigating back to the
-observatory preserves your temporary signing session. The artwork is illustrative; all cryptographic
-verdicts come from the Rust engine.
+In the signing room, learners choose their own pair and message, walk through both FROST rounds and try a missing share, corrupted share or changed message. The standalone verifier accepts their export or checks a bundled signed example with one click. [Open the transcript verifier](https://frost-drill.vercel.app/#verify).
 
 ![The FROST Drill signing room](docs/lab-desktop.png)
 
@@ -28,7 +23,7 @@ Zcash learners, wallet developers, and workshop facilitators who want to see the
 ## Try the experiment
 
 1. **Generate a demo group.** A trusted dealer creates three temporary secret shares and a group public key with a threshold of two.
-2. **Choose Alice, Bob, Carol, or all three.** Enter a message and create fresh nonce commitments. This fixes the message and the signing set for this attempt.
+2. **Choose any two participants or all three.** Enter a message and create fresh nonce commitments. This fixes the message and the signing set for this attempt.
 3. **Produce signature shares.** Each selected participant uses its secret share and one-use nonces. The nonces are consumed before the signing operation can be retried.
 4. **Aggregate and verify.** FROST validates and combines the shares. The ordinary `reddsa::VerificationKey<orchard::SpendAuth>` verifier independently checks the resulting RedPallas signature.
 5. **Test a failure.** Withhold a committed signer’s share, replace a share with a zero scalar, or change the message being verified. Aggregation or verification rejects the altered attempt.
@@ -115,10 +110,10 @@ npm run test:e2e
 
 The Rust suite covers all signer pairs and all three signers; missing and corrupted shares; edited messages; invalid signer sets; UTF-8 byte limits; nonce reuse prevention; fresh-round key behavior; malformed transcripts; tampering; and the limit on authenticated metadata.
 
-**11 Rust tests and 17 browser tests pass locally.** The browser suite exercises actual WASM signing,
+**11 Rust tests and 20 browser tests pass locally.** The browser suite exercises actual WASM signing,
 downloaded transcript verification with the native CLI, failure/recovery paths, new signer pairs,
 offline operation after loading, engine-load recovery, unsafe file input, guided mode, route state,
-participant selection from the landing, and phone/tablet/desktop widths. Axe checks cover the landing,
+participant selection from the landing, dropout recovery with an independent group, bundled example verification, and phone/tablet/desktop widths. Axe checks cover the landing,
 lab, and field guide against WCAG A/AA rules; these automated checks do not replace a full accessibility
 audit. Screenshots are saved under `docs/`.
 
@@ -154,9 +149,7 @@ Next: independent participant contexts, authenticated message exchange, distribu
 - [Zcash protocol specification](https://zips.z.cash/protocol/protocol.pdf)
 - [Existing general Ed25519 FROST educational demo](https://github.com/systemslibrarian/crypto-lab-frost-threshold), reviewed for differentiation; no code reused.
 
-The [1:47 app walkthrough](https://frost-drill.vercel.app/demo.mp4) records real signing, message tampering, missing-share rejection, a different signer pair, and public transcript verification. It uses synthetic narration and chapter captions; the cryptographic outcomes are produced by the running app. See [the narration and timing](docs/demo/timeline.json).
-
-The Telegram submission draft is prepared in the parent folder’s `SUBMISSION.md`. Public source publication and sending the Telegram entry remain manual steps.
+The walkthrough records actual browser interactions with chapter captions and synthetic narration. It shows the dropout challenge, a fresh signing session, an exported transcript checked in the verifier, and an edited message that fails verification. [Narration and chapter timing](docs/demo/timeline.json).
 
 ## License
 

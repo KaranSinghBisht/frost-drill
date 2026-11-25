@@ -1,37 +1,27 @@
 # Production deployment
 
 - Public URL: https://frost-drill.vercel.app
-- Deployed: November 24, 2026.
+- Deployed: November 25, 2026.
 - Platform: Vercel, static Build Output API artifact.
 - Project: `frost-drill` (`prj_7YtjyRWISnr2ptLsVoVphaYdTzqR`).
 - Owner: Karan Singh Bisht's projects.
-- Deployment: `dpl_4j84Vyfz89pmeyKkZwJ1Tcv1cyGB`, target production, READY.
-- Inspector: https://vercel.com/karan-singh-bishts-projects-3b89b238/frost-drill/4j84Vyfz89pmeyKkZwJ1Tcv1cyGB
+- Deployment: `dpl_7c4MWNg2va2ZGjEn5KfmfSHQ8BoX`, target production, READY.
+- Inspector: https://vercel.com/karan-singh-bishts-projects-3b89b238/frost-drill/7c4MWNg2va2ZGjEn5KfmfSHQ8BoX
 
 The validated local static build was uploaded directly. No GitHub repository was pushed or connected.
 No Telegram or X message was sent. The source is a fresh local repository without a published commit.
 
 ## Verification
 
-11 Rust tests and 17 browser tests pass locally. Browser checks include real WASM signing,
+11 Rust tests and 20 browser tests pass locally. Browser checks include real WASM signing,
 native-CLI transcript verification, all failure cases, route/session preservation, guided mode,
 UTF-8 and file limits, offline operation after loading, responsive widths, measured connector alignment at desktop/tablet/phone widths, and Axe A/AA checks.
 
-A fresh unauthenticated browser against the production URL additionally verified:
+A fresh Chromium session on the production URL exercised both dropout predictions. The coordinator rejected the missing share. Alice and Bob signed after making fresh commitments under the same group key. A native Rust process verified the recovered transcript downloaded from that session.
 
-- Landing responds 200 and loads the engine.
-- The Zcash 2-of-3 hero illustration loads; decorative stars and the three-pronged emblem are removed.
-- Both diagrams stay connected at desktop, tablet, and phone widths.
-- Guided 2-of-3 signing produces `Signature verified.`.
-- Withholding a signature share produces `Missing share rejected.`.
-- No browser page errors occurred.
-- The updated social preview and 1:47 real-app walkthrough respond 200.
-- The demo streams as H.264/AAC at 1600 × 900 with browser-readable duration metadata.
-- A transcript exported from the production app verifies through the native Rust CLI.
-- WASM is served as `application/wasm` and CSP permits same-origin WASM compilation.
+The same production check accepted the bundled example, verified the downloaded transcript in the browser, and rejected an edit to its message. The guided lab also completed an independent signing round and rejected a withheld share. Chromium reported no page errors. The video loaded duration metadata at 76.84 seconds and 1600 × 900, the social preview loaded, and the WebAssembly MIME type and content security policy matched the build settings.
 
-Automated accessibility checks are not a complete manual accessibility audit. The application
-remains a single-browser trusted-dealer message-signing rehearsal, not a wallet or payment system.
+The automated accessibility checks cover the landing page, lab and field guide. The signing participants and trusted dealer run together in one browser process.
 
 ## Reproduce the artifact
 

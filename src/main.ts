@@ -1,4 +1,5 @@
 import './style.css';
+import exampleTranscript from '../docs/example-public-transcript.json?raw';
 import { connectDiagram } from './diagram';
 
 type Signer = { id: number; verifying_share: string; commitment: string | null; signature_share: string | null };
@@ -31,6 +32,11 @@ let loadAttempt = 0;
 let importRevision = 0;
 let guided = false;
 let lastAttempt: Attempt | null = null;
+let challengeTranscript: Transcript | null = null;
+const predictionButtons = [
+  element<HTMLButtonElement>('predict-finish'),
+  element<HTMLButtonElement>('predict-restart'),
+];
 const TIMING = { copyFeedback: 1500 };
 
 const lessons = [
@@ -68,7 +74,7 @@ function selectedIds() { return checkboxes.filter(input => input.checked).map(in
 function render() {
   const stage = snapshot?.stage ?? 0;
   const ids = selectedIds();
-  const activeStep = verified ? 4 : Math.max(stage, 1);
+  const activeStep = lastAttempt ? 4 : Math.max(stage, 1);
   room.dataset.stage = String(stage);
   room.dataset.verdict = lastAttempt ? (lastAttempt.valid ? 'valid' : 'rejected') : 'none';
   element('scene-title').textContent = lastAttempt && !lastAttempt.valid
@@ -131,7 +137,10 @@ function render() {
   element('group-key').textContent = snapshot?.group_key ?? 'Generate a demo group to reveal its public key.';
   element('randomized-row').hidden = !snapshot?.randomized_key;
   element('randomized-key').textContent = snapshot?.randomized_key ?? '';
-  element('coordinator-state').textContent = ['NOT STARTED', 'GROUP READY', 'COMMITMENTS IN', 'SHARES READY'][stage] ?? 'RESET REQUIRED';
+  const coordinatorStates = ['NOT STARTED', 'GROUP READY', 'COMMITMENTS IN', 'SHARES READY'];
+  element('coordinator-state').textContent = lastAttempt
+    ? (lastAttempt.valid ? 'VERIFIED' : 'REJECTED')
+    : coordinatorStates[stage] ?? 'RESET REQUIRED';
   message.disabled = busy || stage > 1;
   message.setAttribute('aria-describedby', 'message-hint byte-count');
   const bytes = encoder.encode(message.value).length;
@@ -144,14 +153,16 @@ function render() {
   primary.textContent = busy ? 'Working locally…' : !crypto ? 'Cryptography unavailable' : [
     'Generate demo group', 'Create nonce commitments', 'Produce signature shares', 'Aggregate & verify',
   ][stage] ?? 'Start a fresh round';
-  if (verified) primary.textContent = 'Verify original message again';
+  if (snapshot?.stage === 0) primary.textContent = 'Start a fresh round';
+  if (lastAttempt) primary.textContent = 'Verify original message again';
   element('stage-help').textContent = insufficient ? 'Select at least two participants in the signing room.' : invalidMessage ? 'Enter a message from 1 to 2048 UTF-8 bytes.' : [
     'Start by generating three temporary key shares with a trusted dealer.',
     'Choose your quorum and message. Each selected signer will make fresh one-use nonce commitments.',
     'The message and signing set are fixed. Each signer will now produce a share and consume their nonces.',
     'Combine the shares, then check the result with the ordinary RedDSA verifier.',
   ][stage] ?? 'This round cannot be reused. Start a fresh signing round.';
-  element<HTMLButtonElement>('fresh-round').disabled = busy || stage === 0;
+  if (snapshot?.stage === 0) element('stage-help').textContent = 'This attempt ended. Start a fresh round to create new commitments.';
+  element<HTMLButtonElement>('fresh-round').disabled = busy || !snapshot;
   element<HTMLButtonElement>('new-group').disabled = busy || !snapshot;
   element('failure-controls').hidden = stage !== 3;
   element<HTMLButtonElement>('run-failure').disabled = busy || stage !== 3;
@@ -159,6 +170,9 @@ function render() {
   corruptOption.textContent = `Corrupt ${names[(snapshot?.active_signers[0] ?? 1) - 1]}’s signature share`;
   element<HTMLButtonElement>('export').disabled = !transcript || busy;
   element<HTMLInputElement>('transcript-file').disabled = !crypto || busy;
+  element<HTMLButtonElement>('verify-example').disabled = !crypto || busy;
+  for (const button of predictionButtons) button.disabled = !crypto || busy;
+  element('challenge-retry').hidden = Boolean(crypto) || busy;
   const lesson = lessons[verified ? 4 : Math.min(stage, 3)];
   element('lesson-label').textContent = lesson[0];
   element('lesson-title').textContent = lesson[1];
@@ -176,6 +190,7 @@ async function action(operation: () => void) {
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   try { operation(); }
   catch (error) {
+    if (engine) snapshot = JSON.parse(engine.snapshot());
     const detail = error instanceof Error ? error.message : String(error);
     element('app-error').textContent = `${detail} You can start a fresh round to try again.`;
     element('app-error').hidden = false;
@@ -194,12 +209,14 @@ async function loadCrypto() {
     const module: CryptoModule = await import(/* @vite-ignore */ modulePath);
     await module.default();
     crypto = module;
+    element('challenge-status').textContent = 'Choose a prediction to run both signing attempts locally.';
     element('log').replaceChildren();
     logIndex = 0;
     log('RedPallas WebAssembly ready. All signing happens on this device.');
     element('app-error').hidden = true;
   } catch {
     crypto = null;
+    element('challenge-status').textContent = 'The signing engine could not load. Retry to run the challenge.';
     element('app-error').textContent = 'Could not load the cryptography engine. Retry loading or refresh this page. No signing operation has run.';
     element('app-error').hidden = false;
     element('retry-load').hidden = false;
@@ -274,13 +291,12 @@ failureMode.addEventListener('change', () => {
 });
 element('run-failure').addEventListener('click', () => action(() => {
   if (!engine) return;
-  const altered = element<HTMLTextAreaElement>('changed-message').value;
+  const altered = failureMode.value === 'message' ? element<HTMLTextAreaElement>('changed-message').value : '';
   if (failureMode.value === 'message' && altered === snapshot?.message) throw new Error('Change the message to test tampering.');
   showAttempt(JSON.parse(engine.attempt(failureMode.value, altered)));
 }));
 
-element('export').addEventListener('click', () => {
-  if (!transcript) return;
+function downloadTranscript(transcript: Transcript) {
   const blob = new Blob([JSON.stringify(transcript, null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -288,6 +304,10 @@ element('export').addEventListener('click', () => {
   link.download = 'frost-drill-public-transcript.json';
   link.click();
   URL.revokeObjectURL(url);
+}
+element('export').addEventListener('click', () => {
+  if (!transcript) return;
+  downloadTranscript(transcript);
   log('Public transcript exported. It contains the message, signature, and public key; no secret shares or nonces.');
 });
 
@@ -295,24 +315,93 @@ element<HTMLInputElement>('transcript-file').addEventListener('change', async ev
   const input = event.currentTarget as HTMLInputElement;
   const file = input.files?.[0];
   if (!file || !crypto) return;
+  input.value = '';
+  await checkTranscript(async () => {
+    if (file.size > 65536) throw new Error('File exceeds 64 KiB. Choose a smaller public transcript.');
+    return file.text();
+  });
+});
+
+async function checkTranscript(read: () => Promise<string>, source = 'file') {
+  const verifier = crypto;
+  if (!verifier) return;
   const revision = ++importRevision;
   const result = element('import-result');
   result.className = 'import-result';
   result.textContent = 'Verifying locally…';
   try {
-    if (file.size > 65536) throw new Error('File exceeds 64 KiB. Choose a smaller public transcript.');
-    const text = await file.text();
+    const text = await read();
     if (revision !== importRevision) return;
-    const report: Verification = JSON.parse(crypto.verify_transcript(text));
+    const report: Verification = JSON.parse(verifier.verify_transcript(text));
+    const label = source === 'example' ? 'Bundled example · ' : '';
     result.className = `import-result ${report.valid ? 'valid' : 'invalid'}`;
-    result.textContent = `${report.valid ? 'Signature valid for this message and key.' : 'Signature rejected: the message, key, or signature does not match.'}\n\nMessage: ${report.message}\nRandomized public key: ${report.randomized_verifying_key}`;
-    log('Imported transcript checked with the ordinary RedDSA verifier.', report.valid ? 'success' : 'error');
+    const verdict = report.valid ? 'Signature valid for this message and key.' : 'Signature rejected: the message, key, or signature does not match.';
+    result.textContent = `${label}${verdict}\n\nMessage: ${report.message}\nRandomized public key: ${report.randomized_verifying_key}`;
+    log(`Checked the ${source} with the ordinary RedDSA verifier.`, report.valid ? 'success' : 'error');
   } catch (error) {
     if (revision !== importRevision) return;
     result.className = 'import-result invalid';
-    result.textContent = `Could not verify this file: ${error instanceof Error ? error.message : String(error)}`;
-  } finally { input.value = ''; }
+    result.textContent = `Could not verify this ${source}: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+element('verify-example').addEventListener('click', () => {
+  void checkTranscript(async () => exampleTranscript, 'example');
 });
+element('challenge-retry').addEventListener('click', loadCrypto);
+element('challenge-export').addEventListener('click', () => {
+  if (challengeTranscript) downloadTranscript(challengeTranscript);
+});
+
+for (const button of predictionButtons) {
+  button.addEventListener('click', () => runDropoutChallenge(button));
+}
+
+function runDropoutChallenge(prediction: HTMLButtonElement) {
+  if (!crypto || busy) return;
+  // This temporary group is separate so a prediction cannot reset the user's lab.
+  let drill: Engine | undefined;
+  const status = element('challenge-status');
+  challengeTranscript = null;
+  element('challenge-proof').hidden = true;
+  for (const button of predictionButtons) {
+    button.setAttribute('aria-pressed', String(button === prediction));
+  }
+  try {
+    drill = new crypto.Drill();
+    const message = 'Approve the community workshop';
+    const first: Snapshot = JSON.parse(drill.commit('[1,2,3]', message));
+    drill.sign();
+    const withheld: Attempt = JSON.parse(drill.attempt('missing', ''));
+    drill.reset_round();
+    const fresh: Snapshot = JSON.parse(drill.commit('[1,2]', message));
+    drill.sign();
+    const recovered: Attempt = JSON.parse(drill.attempt('honest', ''));
+    if (withheld.aggregated || !recovered.valid || !recovered.transcript || first.group_key !== fresh.group_key) {
+      throw new Error('Unexpected signing outcome. Run the experiment again.');
+    }
+    challengeTranscript = recovered.transcript;
+    const verdict = prediction.id === 'predict-restart' ? 'Correct.' : 'This round failed.';
+    status.textContent = `${verdict} Alice and Bob’s shares were bound to all three commitments. With fresh commitments for just their pair, the same group produced a signature that verified.`;
+    element('challenge-values').textContent = [
+      'Round 1 · Alice, Bob and Carol committed',
+      'Only Alice and Bob’s shares reached the coordinator.',
+      withheld.detail,
+      '',
+      'Round 2 · Alice and Bob committed again',
+      recovered.detail,
+      '',
+      `Group key for both rounds: ${fresh.group_key}`,
+      `Round 1 randomized key: ${first.randomized_key}`,
+      `Round 2 randomized key: ${fresh.randomized_key}`,
+    ].join('\n');
+    element('challenge-proof').hidden = false;
+  } catch (error) {
+    status.textContent = `Could not complete the challenge. ${error instanceof Error ? error.message : String(error)}`;
+  } finally {
+    drill?.free();
+  }
+}
 
 const guide = element<HTMLDialogElement>('guide');
 for (const id of ['guide-open', 'guide-inline']) element(id).addEventListener('click', () => guide.showModal());
@@ -333,6 +422,9 @@ function setRoute(focus = true) {
   requestAnimationFrame(() => {
     if (hash === '#verify') {
       element('verify').scrollIntoView({ behavior: 'instant' });
+    } else if (hash === '#challenge') {
+      element('challenge').scrollIntoView({ behavior: 'instant' });
+      if (focus) element('challenge-title').focus({ preventScroll: true });
     } else if (hash === '#protocol') {
       element('protocol').scrollIntoView({ behavior: 'instant' });
     } else {

@@ -1,70 +1,63 @@
 {
-  "duration": 106.564126,
+  "duration": 76.807346,
   "narration": "Local macOS Samantha synthetic voice, 185 words per minute",
   "footage": "Real application; assertions verify every displayed outcome",
   "scenes": [
     {
-      "chapter": "THE EXPERIMENT",
-      "caption": "Real Zcash cryptography. Temporary demo keys.",
-      "narration": "FROST Drill is a hands-on Zcash signing lab. Create a real two-of-three RedPallas signature, using the signature scheme used by Zcash Orchard. These are temporary demo keys.",
+      "chapter": "FROST DRILL",
+      "caption": "Can two signers finish if three committed?",
+      "narration": "Zcash Orchard uses RedPallas signatures. This lab asks a practical question. In a two-of-three group, what happens if a signer drops out?",
       "start": 0,
-      "duration": 11.510068
+      "duration": 9.937052
     },
     {
-      "chapter": "01 / SET THE QUORUM",
-      "caption": "Three participants. Any two can sign.",
-      "narration": "A trusted dealer creates three temporary secret shares. Alice and Bob are selected for this round. All three participants run inside this browser, so this is an educational rehearsal.",
-      "start": 11.510068,
-      "duration": 11.981224
+      "chapter": "PREDICT THE OUTCOME",
+      "caption": "Three committed. Carol withheld her share.",
+      "narration": "Alice and Bob still meet the threshold. But their shares were made for all three commitments. The coordinator rejects the incomplete set.",
+      "start": 9.937052,
+      "duration": 8.765215000000001
     },
     {
-      "chapter": "02 / COMMIT",
-      "caption": "Fresh nonces. Public commitments.",
-      "narration": "The selected participants create fresh secret nonces and send public commitments. The message and signing set are now fixed. Secret shares and nonces remain inside the WebAssembly engine.",
-      "start": 23.491292,
-      "duration": 12.066757
+      "chapter": "RECOVER",
+      "caption": "Same group key. Fresh commitments.",
+      "narration": "Alice and Bob start fresh under the same group key. Now their signature verifies. Open both attempts to compare the public keys, or download the evidence.",
+      "start": 18.702267,
+      "duration": 10.413832
     },
     {
-      "chapter": "03 / SIGN AND VERIFY",
-      "caption": "Two contributions become one verified signature.",
-      "narration": "Each participant produces a signature share. The coordinator combines them, and the ordinary Red D S A verifier checks the final signature. This result comes from real Rust cryptography.",
-      "start": 35.558049000000004,
-      "duration": 12.365125
+      "chapter": "SET UP THE LAB",
+      "caption": "Generate three temporary key shares.",
+      "narration": "Try your own round. A trusted dealer generates three temporary shares inside this browser. Pick a pair and enter a message.",
+      "start": 29.116099,
+      "duration": 8.479274
     },
     {
-      "chapter": "04 / CHANGE THE MESSAGE",
-      "caption": "The signature fails when the message changes.",
-      "narration": "Now change the message after signing. Verification rejects the altered message. The failure is a real cryptographic check, not a simulated warning.",
-      "start": 47.923174,
-      "duration": 10.18
+      "chapter": "COMMIT",
+      "caption": "Fix the message and signing set.",
+      "narration": "Each selected signer creates fresh secret nonces and sends public commitments. The message and signing set are fixed for this attempt.",
+      "start": 37.595372999999995,
+      "duration": 8.707982000000001
     },
     {
-      "chapter": "05 / WITHHOLD A SHARE",
-      "caption": "A committed signer cannot silently drop out.",
-      "narration": "Withhold one of the committed signature shares. Aggregation rejects the attempt. To use another pair, start a fresh round with fresh commitments.",
-      "start": 58.103174,
-      "duration": 9.711383
+      "chapter": "SIGN AND VERIFY",
+      "caption": "Two contributions produce one signature.",
+      "narration": "The participants produce signature shares. The coordinator aggregates them, and the ordinary Red D S A verifier checks the result.",
+      "start": 46.303354999999996,
+      "duration": 9.164263
     },
     {
-      "chapter": "06 / TRY ANOTHER PAIR",
-      "caption": "Alice and Carol sign. The group key stays the same.",
-      "narration": "Start a new round and select Alice and Carol. This pair can sign too. The group public key stays the same, while nonce commitments and the randomized verifying key change.",
-      "start": 67.81455700000001,
-      "duration": 10.965896
+      "chapter": "CHECK THE EVIDENCE",
+      "caption": "Verify a public transcript separately.",
+      "narration": "Export the message, public key and signature. The verifier reads the file and checks it independently. You can repeat this check with the included Rust command line tool.",
+      "start": 55.467617999999995,
+      "duration": 10.773243
     },
     {
-      "chapter": "07 / EXPORT AND CHECK",
-      "caption": "A public transcript verifies independently.",
-      "narration": "Export the public transcript and load it into the verifier. It contains the message, public key, and signature, with no secret shares or nonces. A native Rust verifier is also included.",
-      "start": 78.78045300000001,
-      "duration": 12.863492
-    },
-    {
-      "chapter": "BUILT ON ZCASH",
-      "caption": "Messages only. No transactions, custody, or funds.",
-      "narration": "This is a single-browser, trusted-dealer rehearsal. It signs messages, not Zcash transactions, and provides no distributed custody. The source is M I T licensed. Try the working demo at frost drill dot vercel dot app.",
-      "start": 91.643945,
-      "duration": 14.920181
+      "chapter": "EDIT THE MESSAGE",
+      "caption": "The original signature fails verification.",
+      "narration": "Keep the signature and change the message. Verification fails. All three signers in this educational drill run locally, signing messages with demo keys.",
+      "start": 66.240861,
+      "duration": 10.566485
     }
   ]
 }

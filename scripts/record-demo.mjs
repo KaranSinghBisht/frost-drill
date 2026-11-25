@@ -13,15 +13,14 @@ const raw = path.join(root, 'docs/demo/raw');
 await mkdir(raw, { recursive: true });
 const base = process.env.DEMO_BASE_URL ?? 'http://127.0.0.1:4173';
 const scenes = [
-  ['THE EXPERIMENT', 'Real Zcash cryptography. Temporary demo keys.', 'FROST Drill is a hands-on Zcash signing lab. Create a real two-of-three RedPallas signature, using the signature scheme used by Zcash Orchard. These are temporary demo keys.'],
-  ['01 / SET THE QUORUM', 'Three participants. Any two can sign.', 'A trusted dealer creates three temporary secret shares. Alice and Bob are selected for this round. All three participants run inside this browser, so this is an educational rehearsal.'],
-  ['02 / COMMIT', 'Fresh nonces. Public commitments.', 'The selected participants create fresh secret nonces and send public commitments. The message and signing set are now fixed. Secret shares and nonces remain inside the WebAssembly engine.'],
-  ['03 / SIGN AND VERIFY', 'Two contributions become one verified signature.', 'Each participant produces a signature share. The coordinator combines them, and the ordinary Red D S A verifier checks the final signature. This result comes from real Rust cryptography.'],
-  ['04 / CHANGE THE MESSAGE', 'The signature fails when the message changes.', 'Now change the message after signing. Verification rejects the altered message. The failure is a real cryptographic check, not a simulated warning.'],
-  ['05 / WITHHOLD A SHARE', 'A committed signer cannot silently drop out.', 'Withhold one of the committed signature shares. Aggregation rejects the attempt. To use another pair, start a fresh round with fresh commitments.'],
-  ['06 / TRY ANOTHER PAIR', 'Alice and Carol sign. The group key stays the same.', 'Start a new round and select Alice and Carol. This pair can sign too. The group public key stays the same, while nonce commitments and the randomized verifying key change.'],
-  ['07 / EXPORT AND CHECK', 'A public transcript verifies independently.', 'Export the public transcript and load it into the verifier. It contains the message, public key, and signature, with no secret shares or nonces. A native Rust verifier is also included.'],
-  ['BUILT ON ZCASH', 'Messages only. No transactions, custody, or funds.', 'This is a single-browser, trusted-dealer rehearsal. It signs messages, not Zcash transactions, and provides no distributed custody. The source is M I T licensed. Try the working demo at frost drill dot vercel dot app.'],
+  ['FROST DRILL', 'Can two signers finish if three committed?', 'Zcash Orchard uses RedPallas signatures. This lab asks a practical question. In a two-of-three group, what happens if a signer drops out?'],
+  ['PREDICT THE OUTCOME', 'Three committed. Carol withheld her share.', 'Alice and Bob still meet the threshold. But their shares were made for all three commitments. The coordinator rejects the incomplete set.'],
+  ['RECOVER', 'Same group key. Fresh commitments.', 'Alice and Bob start fresh under the same group key. Now their signature verifies. Open both attempts to compare the public keys, or download the evidence.'],
+  ['SET UP THE LAB', 'Generate three temporary key shares.', 'Try your own round. A trusted dealer generates three temporary shares inside this browser. Pick a pair and enter a message.'],
+  ['COMMIT', 'Fix the message and signing set.', 'Each selected signer creates fresh secret nonces and sends public commitments. The message and signing set are fixed for this attempt.'],
+  ['SIGN AND VERIFY', 'Two contributions produce one signature.', 'The participants produce signature shares. The coordinator aggregates them, and the ordinary Red D S A verifier checks the result.'],
+  ['CHECK THE EVIDENCE', 'Verify a public transcript separately.', 'Export the message, public key and signature. The verifier reads the file and checks it independently. You can repeat this check with the included Rust command line tool.'],
+  ['EDIT THE MESSAGE', 'The original signature fails verification.', 'Keep the signature and change the message. Verification fails. All three signers in this educational drill run locally, signing messages with demo keys.'],
 ];
 let total = 0;
 for (const [index, scene] of scenes.entries()) {
@@ -47,18 +46,49 @@ const click = async name => {
   await expect(page.locator('#lab')).toHaveAttribute('aria-busy', 'false');
 };
 const showRoom = () => page.locator('#lab').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
-let group;
-let exported;
 const actions = [
-  async () => { await page.goto(base); await page.evaluate(() => document.fonts.ready); },
-  async () => { await page.getByRole('link', { name: 'Enter the lab', exact: true }).click(); await click('Generate demo group'); await expect(page.locator('#group-key')).toHaveText(/^[0-9a-f]{64}$/); group = await page.locator('#group-key').textContent(); await showRoom(); },
+  async () => {
+    await page.goto(base);
+    await page.evaluate(() => document.fonts.ready);
+  },
+  async () => {
+    await page.getByRole('link', { name: 'Try the dropout challenge' }).click();
+    await pause(2);
+    await click('Finish this round');
+    await expect(page.locator('#challenge-status')).toContainText('This round failed');
+  },
+  async () => {
+    await page.getByText('Inspect both attempts', { exact: true }).click();
+    await expect(page.locator('#challenge-values')).toContainText('Round 2 randomized key');
+  },
+  async () => {
+    await page.getByRole('link', { name: 'Enter the lab', exact: true }).click();
+    await click('Generate demo group');
+    await showRoom();
+  },
   async () => { await click('Create nonce commitments'); await showRoom(); },
-  async () => { await click('Produce signature shares'); await pause(1); await click('Aggregate & verify'); await expect(page.locator('#verdict-title')).toHaveText('Signature verified.'); await page.locator('#verdict-title').scrollIntoViewIfNeeded(); },
-  async () => { await page.locator('#failure-mode').selectOption('message'); await click('Run failure test'); await expect(page.locator('#verdict-title')).toHaveText('Changed message rejected.'); await page.locator('#verdict-title').scrollIntoViewIfNeeded(); },
-  async () => { await page.locator('#failure-mode').selectOption('missing'); await click('Run failure test'); await expect(page.locator('#verdict-title')).toHaveText('Missing share rejected.'); await page.locator('#verdict-title').scrollIntoViewIfNeeded(); },
-  async () => { await click('Fresh signing round'); await page.getByRole('checkbox', { name: 'Select Bob' }).uncheck(); await page.getByRole('checkbox', { name: 'Select Carol' }).check(); await showRoom(); await pause(2); await click('Create nonce commitments'); await click('Produce signature shares'); await click('Aggregate & verify'); await expect(page.locator('#group-key')).toHaveText(group); await expect(page.locator('#verdict-title')).toHaveText('Signature verified.'); await showRoom(); },
-  async () => { const pending = page.waitForEvent('download'); await click('Export public transcript'); const download = await pending; exported = path.join(raw, 'demo-transcript.json'); await download.saveAs(exported); await pause(1); await page.locator('#transcript-file').setInputFiles(exported); await expect(page.locator('#import-result')).toContainText('Signature valid'); await page.locator('#verify').evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' })); },
-  async () => { await page.getByRole('link', { name: 'Back to the observatory' }).click(); await page.evaluate(() => window.scrollTo(0, 0)); },
+  async () => {
+    await click('Produce signature shares');
+    await pause(1);
+    await click('Aggregate & verify');
+    await expect(page.locator('#verdict-title')).toHaveText('Signature verified.');
+    await page.locator('#verdict-title').scrollIntoViewIfNeeded();
+  },
+  async () => {
+    const pending = page.waitForEvent('download');
+    await click('Export public transcript');
+    const exported = path.join(raw, 'demo-transcript.json');
+    await (await pending).saveAs(exported);
+    await page.locator('#transcript-file').setInputFiles(exported);
+    await expect(page.locator('#import-result')).toContainText('Signature valid');
+    await page.locator('#verify').evaluate(node => node.scrollIntoView({ block: 'center' }));
+  },
+  async () => {
+    await page.locator('#failure-mode').selectOption('message');
+    await click('Run failure test');
+    await expect(page.locator('#verdict-title')).toHaveText('Changed message rejected.');
+    await page.locator('#verdict-title').scrollIntoViewIfNeeded();
+  },
 ];
 try {
   for (let index = 0; index < scenes.length; index++) {

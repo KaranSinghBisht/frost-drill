@@ -7,6 +7,7 @@ use wasm_bindgen::prelude::*;
 
 const SUITE: &str = "FROST-RedPallas-BLAKE2b512";
 const MAX_MESSAGE: usize = 2048;
+pub const MAX_TRANSCRIPT_BYTES: usize = 64 * 1024;
 type Outcome<T> = Result<T, String>;
 fn error(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -59,7 +60,7 @@ pub struct Verification {
 /// Checks a message/signature/key tuple with the ordinary RedDSA verifier.
 /// Signer identities, threshold, and context are untrusted annotations.
 pub fn verify_export(input: &str) -> Outcome<Verification> {
-    if input.len() > 65536 {
+    if input.len() > MAX_TRANSCRIPT_BYTES {
         return Err("Transcript exceeds 64 KiB.".into());
     }
     let transcript: Transcript = serde_json::from_str(input)
@@ -198,13 +199,14 @@ impl Lab {
             return Err("Choose two or three distinct signers from Alice, Bob, and Carol.".into());
         }
         let mut commitments = BTreeMap::new();
+        let mut nonces = BTreeMap::new();
         for id in &ids {
             let identifier = (*id).try_into().map_err(error)?;
             let (nonce, commitment) = frost::round1::commit(
                 self.keys[&identifier].signing_share(),
                 &mut rand::rngs::OsRng,
             );
-            self.nonces.insert(identifier, nonce);
+            nonces.insert(identifier, nonce);
             commitments.insert(identifier, commitment);
         }
         let package = frost::SigningPackage::new(commitments, message.as_bytes());
@@ -214,6 +216,7 @@ impl Lab {
             &mut rand::rngs::OsRng,
         )
         .map_err(error)?;
+        self.nonces = nonces;
         self.params = Some(params);
         self.seed = Some(seed);
         self.package = Some(package);

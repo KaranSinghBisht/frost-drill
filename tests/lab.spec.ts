@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -45,7 +45,6 @@ test('real WASM signing exports a transcript that the Rust CLI verifies', async 
   await page.locator('#transcript-file').setInputFiles(saved);
   await expect(page.locator('#import-result')).toContainText('Signature valid');
   await page.screenshot({ path: 'docs/lab-verified.png', fullPage: true });
-  await writeFile('docs/example-public-transcript.json', text);
   expect(errors).toEqual([]);
 });
 
@@ -57,7 +56,7 @@ for (const [mode, title] of [['missing', 'Missing share rejected.'], ['corrupt',
     await page.getByRole('button', { name: 'Run failure test' }).click();
     await expect(page.locator('#verdict-title')).toHaveText(title);
     await expect(page.getByRole('button', { name: 'Export public transcript' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Aggregate & verify' }).click();
+    await page.getByRole('button', { name: 'Verify original message again' }).click();
     await expect(page.locator('#verdict-title')).toHaveText('Signature verified.');
   });
 }
@@ -129,4 +128,67 @@ test('mobile layout and keyboard-accessible guide', async ({ page }) => {
   await sign(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: 'docs/lab-mobile.png', fullPage: true });
+});
+
+test('dropout predictions run offline and leave an in-progress lab intact', async ({ page, context }, info) => {
+  await openLab(page);
+  await page.getByRole('button', { name: 'Generate demo group', exact: true }).click();
+  await page.getByRole('button', { name: 'Create nonce commitments' }).click();
+  await expect(page.locator('#randomized-key')).toHaveText(/^[a-f0-9]{64}$/);
+  const group = (await page.locator('#group-key').textContent())!;
+  const roundKey = (await page.locator('#randomized-key').textContent())!;
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Back to the observatory' }).click();
+  await page.getByRole('link', { name: 'Try the dropout challenge' }).click();
+  await page.getByRole('button', { name: 'Finish this round', exact: true }).click();
+  await expect(page.locator('#challenge-status')).toContainText('This round failed.');
+  await page.getByRole('button', { name: 'Start a fresh round', exact: true }).click();
+  await expect(page.locator('#challenge-status')).toContainText('Correct.');
+  await page.getByText('Inspect both attempts', { exact: true }).click();
+  const evidence = await page.locator('#challenge-values').innerText();
+  expect(evidence).toContain('FROST aggregation rejected');
+  const keys = [...evidence.matchAll(/(?:Group key for both rounds|Round [12] randomized key): ([a-f0-9]{64})/g)].map(match => match[1]);
+  expect(new Set(keys).size).toBe(3);
+  expect(keys).not.toContain(group);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download the fresh round’s transcript' }).click();
+  const saved = info.outputPath('recovery.json');
+  await (await pending).saveAs(saved);
+  const recovery = JSON.parse(await readFile(saved, 'utf8'));
+  expect(recovery.randomized_verifying_key).toBe(keys[2]);
+  expect(recovery.signer_ids).toEqual([1, 2]);
+  await page.getByRole('link', { name: 'Enter the lab' }).click();
+  await expect(page.locator('#group-key')).toHaveText(group);
+  await expect(page.locator('#randomized-key')).toHaveText(roundKey);
+  await page.getByRole('button', { name: 'Produce signature shares' }).click();
+  await page.getByRole('button', { name: 'Aggregate & verify' }).click();
+  await expect(page.locator('#verdict-title')).toHaveText('Signature verified.');
+  await page.locator('#transcript-file').setInputFiles(saved);
+  await expect(page.locator('#import-result')).toContainText('Signature valid');
+});
+
+test('standalone verifier checks the signed example and replaces its verdict on upload', async ({ page }) => {
+  await page.goto('/#verify');
+  const example = JSON.parse(await readFile('docs/example-public-transcript.json', 'utf8'));
+  await page.getByRole('button', { name: 'Verify a signed example' }).click();
+  const result = page.locator('#import-result');
+  await expect(result).toContainText('Bundled example · Signature valid');
+  await expect(result).toContainText(example.randomized_verifying_key);
+  example.message += '!';
+  await page.locator('#transcript-file').setInputFiles({
+    name: 'edited.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)),
+  });
+  await expect(result).toContainText('Signature rejected');
+  await expect(result).not.toContainText('Bundled example');
+});
+
+test('dropout challenge can recover from an engine load failure at its own entry point', async ({ page }) => {
+  await page.route('**/*.wasm', route => route.abort());
+  await page.goto('/#challenge');
+  await expect(page.locator('#predict-restart')).toBeDisabled();
+  await expect(page.locator('#challenge-status')).toContainText('could not load');
+  await page.unroute('**/*.wasm');
+  await page.getByRole('button', { name: 'Retry loading the engine' }).click();
+  await page.locator('#predict-restart').click();
+  await expect(page.locator('#challenge-status')).toContainText('Correct.');
 });
