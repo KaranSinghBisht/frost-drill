@@ -1,27 +1,33 @@
 # Production deployment
 
 - Public URL: https://frost-drill.vercel.app
-- Deployed: November 25, 2026.
+- Deployed: November 26, 2026.
 - Platform: Vercel, static Build Output API artifact.
 - Project: `frost-drill` (`prj_7YtjyRWISnr2ptLsVoVphaYdTzqR`).
 - Owner: Karan Singh Bisht's projects.
-- Deployment: `dpl_7c4MWNg2va2ZGjEn5KfmfSHQ8BoX`, target production, READY.
-- Inspector: https://vercel.com/karan-singh-bishts-projects-3b89b238/frost-drill/7c4MWNg2va2ZGjEn5KfmfSHQ8BoX
+- Deployment: `dpl_BekYuuYkuv8tuTx1HiV5m9Z1wHEG`, target production, READY.
 
 The validated local static build was uploaded directly. No GitHub repository was pushed or connected.
-No Telegram or X message was sent. The source is a fresh local repository without a published commit.
+No Telegram or X message was sent.
 
 ## Verification
 
-11 Rust tests and 20 browser tests pass locally. Browser checks include real WASM signing,
-native-CLI transcript verification, all failure cases, route/session preservation, guided mode,
-UTF-8 and file limits, offline operation after loading, responsive widths, measured connector alignment at desktop/tablet/phone widths, and Axe A/AA checks.
+11 Rust tests and 23 browser tests pass locally. Browser checks include real WASM signing,
+native-CLI transcript verification, all failure cases and their recovery, the staged dropout replay
+and its reduced-motion path, route/session preservation, guided mode, UTF-8 and file limits, offline
+operation after loading, the in-page demo player, responsive widths, measured connector alignment at
+desktop/tablet/phone widths, same-origin fonts, and Axe A/AA checks.
 
-A fresh Chromium session on the production URL exercised both dropout predictions. The coordinator rejected the missing share. Alice and Bob signed after making fresh commitments under the same group key. A native Rust process verified the recovered transcript downloaded from that session.
+A fresh Chromium session on the production URL, at 1366 × 700 and 390 × 844, ran the dropout
+challenge (round one rejected, round two verified), completed a signing round in the lab, and opened
+the demo player, which reported a 92-second 1920 × 1080 video with a caption track. Chromium reported
+no page errors, console errors or Content Security Policy violations. The served `demo.mp4` matches
+the committed file byte for byte, and the WebAssembly engine is served as `application/wasm`.
 
-The same production check accepted the bundled example, verified the downloaded transcript in the browser, and rejected an edit to its message. The guided lab also completed an independent signing round and rejected a withheld share. Chromium reported no page errors. The video loaded duration metadata at 76.84 seconds and 1600 × 900, the social preview loaded, and the WebAssembly MIME type and content security policy matched the build settings.
+An earlier build inlined one small font as a `data:` URI, which the production policy blocked. Asset
+inlining is now disabled in `vite.config.ts` and a test guards it.
 
-The automated accessibility checks cover the landing page, lab and field guide. The signing participants and trusted dealer run together in one browser process.
+The signing participants and trusted dealer run together in one browser process.
 
 ## Reproduce the artifact
 

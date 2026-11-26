@@ -120,11 +120,12 @@ npm run test:e2e
 
 The Rust suite covers all signer pairs and all three signers; missing and corrupted shares; edited messages; invalid signer sets; UTF-8 byte limits; nonce reuse prevention; fresh-round key behavior; malformed transcripts; tampering; and the limit on authenticated metadata.
 
-**11 Rust tests and 22 browser tests pass locally.** The browser suite exercises actual WASM signing,
+**11 Rust tests and 23 browser tests pass locally.** The browser suite exercises actual WASM signing,
 downloaded transcript verification with the native CLI, failure/recovery paths, new signer pairs,
 offline operation after loading, engine-load recovery, unsafe file input, guided mode, route state,
 participant selection from the landing, the staged dropout replay and its reduced-motion path, dropout
 recovery with an independent group, bundled example verification, the in-page demo player with captions,
+fonts that stay same-origin for the production security policy,
 and phone/tablet/desktop widths. Axe checks cover the landing,
 lab, and field guide against WCAG A/AA rules; these automated checks do not replace a full accessibility
 audit. Screenshots are saved under `docs/`.

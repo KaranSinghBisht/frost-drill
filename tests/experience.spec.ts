@@ -112,3 +112,12 @@ test('landing, lab, and field guide pass automated accessibility checks', async 
   await page.getByRole('button', { name: 'Field guide' }).click();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
 });
+
+test('built styles keep every font same-origin for the production security policy', async ({ page }) => {
+  await page.goto('/');
+  const sheets = await page.locator('link[rel="stylesheet"]').evaluateAll(links => links.map(link => (link as HTMLLinkElement).href));
+  expect(sheets.length).toBeGreaterThan(0);
+  for (const sheet of sheets) {
+    expect(await (await page.request.get(sheet)).text()).not.toContain('data:font');
+  }
+});
