@@ -12,3 +12,6 @@ playwright-report/
 .superstack/
 release/
 docs/demo/raw/
+
+.omc/
+!.env.example

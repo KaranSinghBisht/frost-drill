@@ -48,7 +48,11 @@ test('real WASM signing exports a transcript that the Rust CLI verifies', async 
   expect(errors).toEqual([]);
 });
 
-for (const [mode, title] of [['missing', 'Missing share rejected.'], ['corrupt', 'Corrupted share rejected.'], ['message', 'Changed message rejected.']]) {
+for (const [mode, title, recovery] of [
+  ['missing', 'Missing share rejected.', 'Aggregate with every share'],
+  ['corrupt', 'Corrupted share rejected.', 'Aggregate the honest shares'],
+  ['message', 'Changed message rejected.', 'Verify the original message'],
+]) {
   test(`cryptographic ${mode} failure and recovery`, async ({ page }) => {
     await openLab(page);
     await sign(page);
@@ -56,8 +60,12 @@ for (const [mode, title] of [['missing', 'Missing share rejected.'], ['corrupt',
     await page.getByRole('button', { name: 'Run failure test' }).click();
     await expect(page.locator('#verdict-title')).toHaveText(title);
     await expect(page.getByRole('button', { name: 'Export public transcript' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Verify original message again' }).click();
+    await page.getByRole('button', { name: recovery, exact: true }).click();
     await expect(page.locator('#verdict-title')).toHaveText('Signature verified.');
+    await expect(page.locator('#primary')).toHaveText('Start a fresh round');
+    await page.locator('#primary').click();
+    await expect(page.locator('#primary')).toHaveText('Create nonce commitments');
+    await expect(page.locator('#verdict')).toBeHidden();
   });
 }
 
@@ -140,14 +148,21 @@ test('dropout predictions run offline and leave an in-progress lab intact', asyn
   await context.setOffline(true);
   await page.getByRole('link', { name: 'Back to the observatory' }).click();
   await page.getByRole('link', { name: 'Try the dropout challenge' }).click();
-  await page.getByRole('button', { name: 'Finish this round', exact: true }).click();
-  await expect(page.locator('#challenge-status')).toContainText('This round failed.');
-  await page.getByRole('button', { name: 'Start a fresh round', exact: true }).click();
+  const board = page.locator('#challenge-board');
+  await expect(board.locator('[data-round="1"]')).toHaveAttribute('data-verdict', 'pending');
+  await page.locator('#predict-finish').click();
+  await expect(page.locator('#predict-restart')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#predict-finish')).toBeFocused();
+  await expect(page.locator('#challenge-status')).toContainText('Not this round.');
+  await expect(board.locator('[data-round="1"]')).toHaveAttribute('data-verdict', 'rejected');
+  await expect(board.locator('[data-round="1"] [data-chip="3"]')).toHaveAttribute('data-state', 'withheld');
+  await expect(board.locator('[data-round="1"] .round-note')).toContainText('FROST aggregation rejected');
+  await expect(board.locator('[data-round="2"]')).toHaveAttribute('data-verdict', 'verified');
+  await page.locator('#predict-restart').click();
   await expect(page.locator('#challenge-status')).toContainText('Correct.');
-  await page.getByText('Inspect both attempts', { exact: true }).click();
+  await page.getByText('Compare the public keys', { exact: true }).click();
   const evidence = await page.locator('#challenge-values').innerText();
-  expect(evidence).toContain('FROST aggregation rejected');
-  const keys = [...evidence.matchAll(/(?:Group key for both rounds|Round [12] randomized key): ([a-f0-9]{64})/g)].map(match => match[1]);
+  const keys = [...evidence.matchAll(/(?:Group key, both rounds|Round [12] randomized key):\s+([a-f0-9]{64})/g)].map(match => match[1]);
   expect(new Set(keys).size).toBe(3);
   expect(keys).not.toContain(group);
   const pending = page.waitForEvent('download');
@@ -191,4 +206,30 @@ test('dropout challenge can recover from an engine load failure at its own entry
   await page.getByRole('button', { name: 'Retry loading the engine' }).click();
   await page.locator('#predict-restart').click();
   await expect(page.locator('#challenge-status')).toContainText('Correct.');
+});
+
+test('reduced motion shows the dropout result without a staged replay', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#challenge');
+  await page.locator('#predict-restart').click();
+  await expect(page.locator('#challenge-board')).toHaveAttribute('data-run', 'done', { timeout: 250 });
+  await expect(page.locator('#challenge-status')).toHaveAttribute('data-outcome', 'correct');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('#challenge').screenshot({ path: 'docs/challenge.png' });
+});
+
+test('walkthrough opens in place with captions and stops when closed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Watch the demo' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'FROST Drill, start to finish' });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  const video = page.locator('#walkthrough-video');
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.textTracks[0]?.kind)).toBe('captions');
+  for (const file of ['demo.mp4', 'demo.vtt', 'demo-poster.jpg']) {
+    expect((await page.request.head(`/${file}`)).ok(), file).toBe(true);
+  }
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
 });

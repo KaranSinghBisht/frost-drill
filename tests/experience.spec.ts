@@ -46,6 +46,9 @@ test('landing leads into a guided real signature and explains an actual failed c
   await expect(page.locator('#headline')).toContainText('FROST');
   await expect(page.locator('.hero-art')).toBeVisible();
   await page.screenshot({ path: 'docs/landing-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: 'docs/landing-hero.png' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('button', { name: 'Start a guided drill' }).click();
   await expect(page).toHaveURL(/#lab$/);
   await expect(page.locator('#drill-coach')).toBeVisible();

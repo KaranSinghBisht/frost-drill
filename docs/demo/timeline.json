@@ -1,63 +1,140 @@
 {
-  "duration": 76.807346,
-  "narration": "Local macOS Samantha synthetic voice, 185 words per minute",
-  "footage": "Real application; assertions verify every displayed outcome",
+  "duration": 91.7,
+  "narration": "ElevenLabs synthetic voice (Brian, eleven_multilingual_v2)",
+  "footage": "Real application build; assertions check every displayed outcome. Pointer, captions, terminal card and end card are a recorder overlay.",
   "scenes": [
     {
-      "chapter": "FROST DRILL",
-      "caption": "Can two signers finish if three committed?",
-      "narration": "Zcash Orchard uses RedPallas signatures. This lab asks a practical question. In a two-of-three group, what happens if a signer drops out?",
-      "start": 0,
-      "duration": 9.937052
+      "chapter": "What it is",
+      "start": 0.5,
+      "lines": [
+        {
+          "start": 0.5,
+          "end": 5.86,
+          "caption": "FROST lets a group share one Zcash signing key. No single device can sign alone."
+        },
+        {
+          "start": 6.38,
+          "end": 13.13,
+          "caption": "FROST Drill lets you try it in your browser, with the same RedPallas signatures Zcash Orchard uses."
+        }
+      ]
     },
     {
-      "chapter": "PREDICT THE OUTCOME",
-      "caption": "Three committed. Carol withheld her share.",
-      "narration": "Alice and Bob still meet the threshold. But their shares were made for all three commitments. The coordinator rejects the incomplete set.",
-      "start": 9.937052,
-      "duration": 8.765215000000001
+      "chapter": "The dropout question",
+      "start": 13.58,
+      "lines": [
+        {
+          "start": 13.58,
+          "end": 18.53,
+          "caption": "Start with a question. Alice, Bob and Carol all commit to a two-of-three signing round."
+        },
+        {
+          "start": 18.85,
+          "end": 23.06,
+          "caption": "Then Carol withholds her share. Can Alice and Bob still finish?"
+        }
+      ]
     },
     {
-      "chapter": "RECOVER",
-      "caption": "Same group key. Fresh commitments.",
-      "narration": "Alice and Bob start fresh under the same group key. Now their signature verifies. Open both attempts to compare the public keys, or download the evidence.",
-      "start": 18.702267,
-      "duration": 10.413832
+      "chapter": "The answer",
+      "start": 23.51,
+      "lines": [
+        {
+          "start": 23.51,
+          "end": 28.87,
+          "caption": "No. Their shares were bound to all three commitments, so the coordinator rejects the round."
+        },
+        {
+          "start": 29.25,
+          "end": 35.95,
+          "caption": "With fresh commitments from just the two of them, the same group key signs — and the signature verifies."
+        }
+      ]
     },
     {
-      "chapter": "SET UP THE LAB",
-      "caption": "Generate three temporary key shares.",
-      "narration": "Try your own round. A trusted dealer generates three temporary shares inside this browser. Pick a pair and enter a message.",
-      "start": 29.116099,
-      "duration": 8.479274
+      "chapter": "Set up your own round",
+      "start": 36.4,
+      "lines": [
+        {
+          "start": 36.4,
+          "end": 41.05,
+          "caption": "Now run your own round. A trusted dealer creates three temporary key shares."
+        },
+        {
+          "start": 41.37,
+          "end": 44.58,
+          "caption": "Pick who signs, then write the message they will approve."
+        }
+      ]
     },
     {
-      "chapter": "COMMIT",
-      "caption": "Fix the message and signing set.",
-      "narration": "Each selected signer creates fresh secret nonces and sends public commitments. The message and signing set are fixed for this attempt.",
-      "start": 37.595372999999995,
-      "duration": 8.707982000000001
+      "chapter": "Two rounds, one signature",
+      "start": 45.02,
+      "lines": [
+        {
+          "start": 45.02,
+          "end": 49.32,
+          "caption": "Round one. Each signer commits fresh, one-time nonces."
+        },
+        {
+          "start": 49.76,
+          "end": 53.11,
+          "caption": "Round two. Each produces a signature share."
+        },
+        {
+          "start": 53.55,
+          "end": 59.89,
+          "caption": "The coordinator combines them into one ordinary RedPallas signature, and the standard verifier accepts it."
+        }
+      ]
     },
     {
-      "chapter": "SIGN AND VERIFY",
-      "caption": "Two contributions produce one signature.",
-      "narration": "The participants produce signature shares. The coordinator aggregates them, and the ordinary Red D S A verifier checks the result.",
-      "start": 46.303354999999996,
-      "duration": 9.164263
+      "chapter": "Check it anywhere",
+      "start": 60.34,
+      "lines": [
+        {
+          "start": 60.34,
+          "end": 66.29,
+          "caption": "Export the public transcript: the message, the signature and the public key. No secrets."
+        },
+        {
+          "start": 66.8,
+          "end": 71.57,
+          "caption": "The bundled Rust verifier confirms the same signature from the command line."
+        }
+      ]
     },
     {
-      "chapter": "CHECK THE EVIDENCE",
-      "caption": "Verify a public transcript separately.",
-      "narration": "Export the message, public key and signature. The verifier reads the file and checks it independently. You can repeat this check with the included Rust command line tool.",
-      "start": 55.467617999999995,
-      "duration": 10.773243
+      "chapter": "Then break it",
+      "start": 72.02,
+      "lines": [
+        {
+          "start": 72.02,
+          "end": 76.26,
+          "caption": "Then break it. Corrupt one share, and aggregation fails."
+        },
+        {
+          "start": 76.7,
+          "end": 80.75,
+          "caption": "Change one word of the message, and verification fails."
+        }
+      ]
     },
     {
-      "chapter": "EDIT THE MESSAGE",
-      "caption": "The original signature fails verification.",
-      "narration": "Keep the signature and change the message. Verification fails. All three signers in this educational drill run locally, signing messages with demo keys.",
-      "start": 66.240861,
-      "duration": 10.566485
+      "chapter": "Try it",
+      "start": 81.2,
+      "lines": [
+        {
+          "start": 81.2,
+          "end": 85.72,
+          "caption": "FROST Drill. Demo keys, real cryptography, no funds at risk."
+        },
+        {
+          "start": 86.16,
+          "end": 90.4,
+          "caption": "Open source under the MIT license. Built for Zcash India."
+        }
+      ]
     }
   ]
 }

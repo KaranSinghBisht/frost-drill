@@ -43,14 +43,20 @@ in the interactive lab, where every verdict comes from Rust/WASM.
 Anton, Manrope Variable, and IBM Plex Mono are self-hosted through Fontsource. Their original
 license files are in `public/licenses/`. UI connectors and the signature seal are code-native SVG.
 
-The demo at `public/demo.mp4` records the running app with Playwright. Every signing and failure
-outcome is asserted before recording continues. The chapter captions are added outside the app's
-captured frame. Narration is a local macOS Samantha synthetic voice; no personal voice is imitated.
-The timeline and narration are in `docs/demo/timeline.json`. Reproduce on macOS with `say`,
-`ffmpeg`, `ffprobe`, Chromium installed through Playwright, and a production preview on port 4173:
+The demo at `public/demo.mp4` records the production build with Playwright at 1920 × 1080. Every
+signing and failure outcome is asserted before recording continues. The pointer, captions, the
+terminal card and the end card are an overlay injected by the recorder (`scripts/demo/overlay.js`);
+the application underneath is unmodified. The terminal card shows the real output of the native
+`verify` CLI run against the transcript exported during that same recording.
+
+Narration: ElevenLabs text-to-speech (stock voice "Brian", `eleven_multilingual_v2`). It is a
+synthetic stock voice; no personal voice is cloned or imitated. Captions are published as
+`public/demo.vtt`, and the timeline is in `docs/demo/timeline.json`. Reproduce with `ffmpeg`,
+Chromium installed through Playwright, a production preview on port 4173 and an ElevenLabs API key
+in `ELEVENLABS_API_KEY` (never committed; see `.env.example`):
 
 ```sh
-node scripts/record-demo.mjs
+npm run demo
 ```
 
 Generated artwork and the mockup are never presented as footage of the working lab.

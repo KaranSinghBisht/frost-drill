@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:06.114
+FROST lets a group share one Zcash signing key. No single device can sign alone.
+
+00:00:06.375 --> 00:00:13.382
+FROST Drill lets you try it in your browser, with the same RedPallas signatures Zcash Orchard uses.
+
+00:00:13.582 --> 00:00:18.778
+Start with a question. Alice, Bob and Carol all commit to a two-of-three signing round.
+
+00:00:18.853 --> 00:00:23.306
+Then Carol withholds her share. Can Alice and Bob still finish?
+
+00:00:23.506 --> 00:00:29.120
+No. Their shares were bound to all three commitments, so the coordinator rejects the round.
+
+00:00:29.253 --> 00:00:36.202
+With fresh commitments from just the two of them, the same group key signs — and the signature verifies.
+
+00:00:36.402 --> 00:00:41.296
+Now run your own round. A trusted dealer creates three temporary key shares.
+
+00:00:41.371 --> 00:00:44.825
+Pick who signs, then write the message they will approve.
+
+00:00:45.025 --> 00:00:49.571
+Round one. Each signer commits fresh, one-time nonces.
+
+00:00:49.762 --> 00:00:53.356
+Round two. Each produces a signature share.
+
+00:00:53.547 --> 00:01:00.136
+The coordinator combines them into one ordinary RedPallas signature, and the standard verifier accepts it.
+
+00:01:00.336 --> 00:01:06.542
+Export the public transcript: the message, the signature and the public key. No secrets.
+
+00:01:06.803 --> 00:01:11.824
+The bundled Rust verifier confirms the same signature from the command line.
+
+00:01:12.024 --> 00:01:16.512
+Then break it. Corrupt one share, and aggregation fails.
+
+00:01:16.703 --> 00:01:21.005
+Change one word of the message, and verification fails.
+
+00:01:21.205 --> 00:01:25.971
+FROST Drill. Demo keys, real cryptography, no funds at risk.
+
+00:01:26.162 --> 00:01:30.650
+Open source under the MIT license. Built for Zcash India.

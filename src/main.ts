@@ -1,20 +1,12 @@
 import './style.css';
+import './challenge.css';
 import exampleTranscript from '../docs/example-public-transcript.json?raw';
+import { createChallenge } from './challenge';
 import { connectDiagram } from './diagram';
+import { downloadJson, element, prefersReducedMotion } from './dom';
+import type { Attempt, CryptoModule, Engine, Snapshot, Transcript, Verification } from './types';
+import { connectWalkthrough } from './walkthrough';
 
-type Signer = { id: number; verifying_share: string; commitment: string | null; signature_share: string | null };
-type Snapshot = { stage: number; group_key: string; randomized_key: string | null; signers: Signer[]; active_signers: number[]; message: string };
-type Transcript = { format: string; version: number; suite: string; message: string; randomized_verifying_key: string; signature: string; signer_ids: number[]; threshold: number; total_signers: number; context: string };
-type Attempt = { mode: string; aggregated: boolean; valid: boolean; signature: string | null; detail: string; transcript: Transcript | null };
-type Verification = { valid: boolean; message: string; randomized_verifying_key: string; note: string };
-type Engine = { snapshot(): string; commit(ids: string, message: string): string; sign(): string; attempt(mode: string, message: string): string; reset_round(): string; free(): void };
-type CryptoModule = { default(): Promise<unknown>; Drill: new () => Engine; verify_transcript(input: string): string };
-
-function element<T extends HTMLElement>(id: string): T {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`Missing interface element: ${id}`);
-  return node as T;
-}
 const primary = element<HTMLButtonElement>('primary');
 const message = element<HTMLTextAreaElement>('message');
 const checkboxes = [...document.querySelectorAll<HTMLInputElement>('.selection input')];
@@ -32,12 +24,14 @@ let loadAttempt = 0;
 let importRevision = 0;
 let guided = false;
 let lastAttempt: Attempt | null = null;
-let challengeTranscript: Transcript | null = null;
-const predictionButtons = [
-  element<HTMLButtonElement>('predict-finish'),
-  element<HTMLButtonElement>('predict-restart'),
-];
+const challenge = createChallenge({ crypto: () => crypto, labBusy: () => busy });
 const TIMING = { copyFeedback: 1500 };
+
+const recoveryLabels: Record<string, string> = {
+  missing: 'Aggregate with every share',
+  corrupt: 'Aggregate the honest shares',
+  message: 'Verify the original message',
+};
 
 const lessons = [
   ['WHAT YOU’LL LEARN', 'A share is not a signature.', 'Two participants cooperate to create one ordinary signature. Neither secret share is sent to the coordinator.'],
@@ -96,7 +90,7 @@ function render() {
     ['You made a signature. Now test its limits.', 'Run a failure test, export the evidence, or start a fresh round with a different pair.'],
   ][verified ? 4 : Math.min(stage, 3)];
   element('coach-title').textContent = lastAttempt && !lastAttempt.valid ? 'The boundary held.' : coaching[0];
-  element('coach-body').textContent = lastAttempt && !lastAttempt.valid ? 'The real cryptographic check rejected the altered attempt. Verify the original message again to recover, or try another failure.' : coaching[1];
+  element('coach-body').textContent = lastAttempt && !lastAttempt.valid ? 'The real cryptographic check rejected the altered attempt. Recover with the original shares, or try another failure.' : coaching[1];
   room.querySelectorAll<SVGPathElement>('[data-wire]').forEach(wire => {
     const id = Number(wire.dataset.wire);
     wire.classList.toggle('wire-active', stage >= 2 && Boolean(snapshot?.active_signers.includes(id)));
@@ -141,6 +135,9 @@ function render() {
   element('coordinator-state').textContent = lastAttempt
     ? (lastAttempt.valid ? 'VERIFIED' : 'REJECTED')
     : coordinatorStates[stage] ?? 'RESET REQUIRED';
+  element('experiment-title').textContent = lastAttempt
+    ? (lastAttempt.valid ? 'Now test its limits.' : 'The check held.')
+    : ['Form the group.', 'Set the intention.', 'The round is locked.', 'Combine the shares.'][stage] ?? 'Start again.';
   message.disabled = busy || stage > 1;
   message.setAttribute('aria-describedby', 'message-hint byte-count');
   const bytes = encoder.encode(message.value).length;
@@ -154,7 +151,7 @@ function render() {
     'Generate demo group', 'Create nonce commitments', 'Produce signature shares', 'Aggregate & verify',
   ][stage] ?? 'Start a fresh round';
   if (snapshot?.stage === 0) primary.textContent = 'Start a fresh round';
-  if (lastAttempt) primary.textContent = 'Verify original message again';
+  if (lastAttempt) primary.textContent = lastAttempt.valid ? 'Start a fresh round' : recoveryLabels[lastAttempt.mode] ?? 'Verify again';
   element('stage-help').textContent = insufficient ? 'Select at least two participants in the signing room.' : invalidMessage ? 'Enter a message from 1 to 2048 UTF-8 bytes.' : [
     'Start by generating three temporary key shares with a trusted dealer.',
     'Choose your quorum and message. Each selected signer will make fresh one-use nonce commitments.',
@@ -162,6 +159,9 @@ function render() {
     'Combine the shares, then check the result with the ordinary RedDSA verifier.',
   ][stage] ?? 'This round cannot be reused. Start a fresh signing round.';
   if (snapshot?.stage === 0) element('stage-help').textContent = 'This attempt ended. Start a fresh round to create new commitments.';
+  if (lastAttempt) element('stage-help').textContent = lastAttempt.valid
+    ? 'Verified. Test a failure below, export the transcript, or start a fresh round with another pair.'
+    : 'The altered attempt was rejected. The honest shares are unchanged, so this round can still be recovered.';
   element<HTMLButtonElement>('fresh-round').disabled = busy || !snapshot;
   element<HTMLButtonElement>('new-group').disabled = busy || !snapshot;
   element('failure-controls').hidden = stage !== 3;
@@ -171,8 +171,7 @@ function render() {
   element<HTMLButtonElement>('export').disabled = !transcript || busy;
   element<HTMLInputElement>('transcript-file').disabled = !crypto || busy;
   element<HTMLButtonElement>('verify-example').disabled = !crypto || busy;
-  for (const button of predictionButtons) button.disabled = !crypto || busy;
-  element('challenge-retry').hidden = Boolean(crypto) || busy;
+  challenge.sync();
   const lesson = lessons[verified ? 4 : Math.min(stage, 3)];
   element('lesson-label').textContent = lesson[0];
   element('lesson-title').textContent = lesson[1];
@@ -209,14 +208,14 @@ async function loadCrypto() {
     const module: CryptoModule = await import(/* @vite-ignore */ modulePath);
     await module.default();
     crypto = module;
-    element('challenge-status').textContent = 'Choose a prediction to run both signing attempts locally.';
+    challenge.engineReady();
     element('log').replaceChildren();
     logIndex = 0;
     log('RedPallas WebAssembly ready. All signing happens on this device.');
     element('app-error').hidden = true;
   } catch {
     crypto = null;
-    element('challenge-status').textContent = 'The signing engine could not load. Retry to run the challenge.';
+    challenge.engineFailed();
     element('app-error').textContent = 'Could not load the cryptography engine. Retry loading or refresh this page. No signing operation has run.';
     element('app-error').hidden = false;
     element('retry-load').hidden = false;
@@ -239,7 +238,7 @@ primary.addEventListener('click', () => action(() => {
   } else if (snapshot?.stage === 2) {
     snapshot = JSON.parse(engine.sign());
     log(`${snapshot!.active_signers.length} signature shares produced. Secret nonces consumed exactly once.`);
-  } else if (snapshot?.stage === 3) {
+  } else if (snapshot?.stage === 3 && !verified) {
     showAttempt(JSON.parse(engine.attempt('honest', '')));
   } else {
     snapshot = JSON.parse(engine.reset_round());
@@ -259,6 +258,13 @@ function showAttempt(attempt: Attempt) {
   transcript = attempt.transcript;
   verified = attempt.valid;
   log(attempt.valid ? 'Aggregate signature accepted by the ordinary RedDSA verifier.' : attempt.detail, attempt.valid ? 'success' : 'error');
+  // Bring the verdict into view once rendered. In the single-column layout it sits
+  // above the controls, so only scroll there when it would otherwise be missed below.
+  requestAnimationFrame(() => {
+    const sideBySide = window.matchMedia('(min-width: 761px)').matches;
+    if (!sideBySide && verdict.getBoundingClientRect().top < window.innerHeight) return;
+    verdict.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+  });
 }
 
 element('fresh-round').addEventListener('click', () => action(() => {
@@ -284,7 +290,7 @@ const failureMode = element<HTMLSelectElement>('failure-mode');
 failureMode.addEventListener('change', () => {
   element('changed-message-field').hidden = failureMode.value !== 'message';
   element('failure-explanation').textContent = {
-    missing: 'Once a signing set is committed, dropping a share aborts that attempt. Start a fresh round with another pair.',
+    missing: 'The coordinator cannot aggregate without every committed share. If it never arrives, the others must start a fresh round.',
     corrupt: 'Replace one signature share with a zero scalar. The coordinator must reject it during aggregation.',
     message: 'Keep the signature but verify it against a different message. Even a one-character edit must fail.',
   }[failureMode.value] ?? '';
@@ -297,13 +303,7 @@ element('run-failure').addEventListener('click', () => action(() => {
 }));
 
 function downloadTranscript(transcript: Transcript) {
-  const blob = new Blob([JSON.stringify(transcript, null, 2) + '\n'], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'frost-drill-public-transcript.json';
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadJson(transcript, 'frost-drill-public-transcript.json');
 }
 element('export').addEventListener('click', () => {
   if (!transcript) return;
@@ -349,59 +349,6 @@ element('verify-example').addEventListener('click', () => {
   void checkTranscript(async () => exampleTranscript, 'example');
 });
 element('challenge-retry').addEventListener('click', loadCrypto);
-element('challenge-export').addEventListener('click', () => {
-  if (challengeTranscript) downloadTranscript(challengeTranscript);
-});
-
-for (const button of predictionButtons) {
-  button.addEventListener('click', () => runDropoutChallenge(button));
-}
-
-function runDropoutChallenge(prediction: HTMLButtonElement) {
-  if (!crypto || busy) return;
-  // This temporary group is separate so a prediction cannot reset the user's lab.
-  let drill: Engine | undefined;
-  const status = element('challenge-status');
-  challengeTranscript = null;
-  element('challenge-proof').hidden = true;
-  for (const button of predictionButtons) {
-    button.setAttribute('aria-pressed', String(button === prediction));
-  }
-  try {
-    drill = new crypto.Drill();
-    const message = 'Approve the community workshop';
-    const first: Snapshot = JSON.parse(drill.commit('[1,2,3]', message));
-    drill.sign();
-    const withheld: Attempt = JSON.parse(drill.attempt('missing', ''));
-    drill.reset_round();
-    const fresh: Snapshot = JSON.parse(drill.commit('[1,2]', message));
-    drill.sign();
-    const recovered: Attempt = JSON.parse(drill.attempt('honest', ''));
-    if (withheld.aggregated || !recovered.valid || !recovered.transcript || first.group_key !== fresh.group_key) {
-      throw new Error('Unexpected signing outcome. Run the experiment again.');
-    }
-    challengeTranscript = recovered.transcript;
-    const verdict = prediction.id === 'predict-restart' ? 'Correct.' : 'This round failed.';
-    status.textContent = `${verdict} Alice and Bob’s shares were bound to all three commitments. With fresh commitments for just their pair, the same group produced a signature that verified.`;
-    element('challenge-values').textContent = [
-      'Round 1 · Alice, Bob and Carol committed',
-      'Only Alice and Bob’s shares reached the coordinator.',
-      withheld.detail,
-      '',
-      'Round 2 · Alice and Bob committed again',
-      recovered.detail,
-      '',
-      `Group key for both rounds: ${fresh.group_key}`,
-      `Round 1 randomized key: ${first.randomized_key}`,
-      `Round 2 randomized key: ${fresh.randomized_key}`,
-    ].join('\n');
-    element('challenge-proof').hidden = false;
-  } catch (error) {
-    status.textContent = `Could not complete the challenge. ${error instanceof Error ? error.message : String(error)}`;
-  } finally {
-    drill?.free();
-  }
-}
 
 const guide = element<HTMLDialogElement>('guide');
 for (const id of ['guide-open', 'guide-inline']) element(id).addEventListener('click', () => guide.showModal());
@@ -483,6 +430,7 @@ connectDiagram(
   [...document.querySelectorAll<HTMLElement>('.signer')],
   document.querySelector<SVGCircleElement>('.seal-orbit')!,
 );
+connectWalkthrough();
 setRoute(false);
 render();
 void loadCrypto();

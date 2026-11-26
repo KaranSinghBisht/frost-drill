@@ -1,16 +1,24 @@
 # FROST Drill
 
-Can Alice and Bob finish a 2-of-3 signing round if Carol commits and then withholds her share? Make a prediction. The browser runs both attempts with real Zcash RedPallas cryptography, shows the coordinator’s verdict, and lets you download the signature from the successful round.
+**A hands-on lab for FROST threshold signatures on Zcash.** Three people share one signing key. Any two can sign. Run the whole protocol in your browser with the real RedPallas cryptography Zcash Orchard uses, then break it and watch exactly where it fails.
 
-**[Try the dropout challenge](https://frost-drill.vercel.app/#challenge) · [Open the signing lab](https://frost-drill.vercel.app/#lab) · [Watch the 77-second walkthrough](https://frost-drill.vercel.app/demo.mp4)**
+**[Try the dropout challenge](https://frost-drill.vercel.app/#challenge) · [Open the signing lab](https://frost-drill.vercel.app/#lab) · [Watch the 92-second demo](https://frost-drill.vercel.app/demo.mp4)**
 
-Built for Zcash India’s **Build on Zcash** bounty in FROST-based ideas and Education & Adoption. MIT licensed.
+Built for Zcash India’s **Build on Zcash** bounty, in the FROST and Education & Adoption directions. MIT licensed. No wallet, funds, account or node needed.
 
-![FROST Drill hero. Two active participants contribute to one Zcash signature.](docs/landing-hero.png)
+[![Watch the 92-second demo: FROST Drill running in a browser](public/demo-poster.jpg)](https://frost-drill.vercel.app/demo.mp4)
+
+## Start with one question
+
+Alice, Bob and Carol all commit to a 2-of-3 signing round. Then Carol withholds her share. The threshold is two, so can Alice and Bob still finish?
+
+Make a prediction. The browser runs both attempts and replays them step by step: the coordinator rejects the first round, then the same group key signs after Alice and Bob make fresh commitments. Compare the keys from both rounds and download the signature that verified.
+
+![The dropout challenge after both rounds have run](docs/challenge.png)
 
 ## Try it in a workshop
 
-Give learners one minute to predict the outcome and inspect both rounds. Ask which public key stayed the same, which changed, and why meeting the threshold was insufficient in the first attempt. Each prediction creates a temporary group and preserves any signing session already open in the lab.
+Give learners one minute to predict the outcome and study both rounds. Ask which public key stayed the same, which changed, and why meeting the threshold was not enough in the first attempt. Each prediction creates a temporary group and leaves any signing session already open in the lab untouched.
 
 In the signing room, learners choose their own pair and message, walk through both FROST rounds and try a missing share, corrupted share or changed message. The standalone verifier accepts their export or checks a bundled signed example with one click. [Open the transcript verifier](https://frost-drill.vercel.app/#verify).
 
@@ -37,6 +45,8 @@ An aborted attempt cannot silently switch to another pair: it needs a fresh sign
 Prerequisites: **Node.js 22.12+** (or a supported newer version), npm, and stable Rust installed through [Rustup](https://rustup.rs/). The first build downloads dependencies and the wasm-bindgen helper. No API keys, accounts, wallet connection, funds, or Zcash node are needed.
 
 ```sh
+git clone https://github.com/KaranSinghBisht/frost-drill.git
+cd frost-drill
 rustup target add wasm32-unknown-unknown --toolchain stable
 npm ci
 npm run build
@@ -110,10 +120,12 @@ npm run test:e2e
 
 The Rust suite covers all signer pairs and all three signers; missing and corrupted shares; edited messages; invalid signer sets; UTF-8 byte limits; nonce reuse prevention; fresh-round key behavior; malformed transcripts; tampering; and the limit on authenticated metadata.
 
-**11 Rust tests and 20 browser tests pass locally.** The browser suite exercises actual WASM signing,
+**11 Rust tests and 22 browser tests pass locally.** The browser suite exercises actual WASM signing,
 downloaded transcript verification with the native CLI, failure/recovery paths, new signer pairs,
 offline operation after loading, engine-load recovery, unsafe file input, guided mode, route state,
-participant selection from the landing, dropout recovery with an independent group, bundled example verification, and phone/tablet/desktop widths. Axe checks cover the landing,
+participant selection from the landing, the staged dropout replay and its reduced-motion path, dropout
+recovery with an independent group, bundled example verification, the in-page demo player with captions,
+and phone/tablet/desktop widths. Axe checks cover the landing,
 lab, and field guide against WCAG A/AA rules; these automated checks do not replace a full accessibility
 audit. Screenshots are saved under `docs/`.
 
@@ -149,7 +161,26 @@ Next: independent participant contexts, authenticated message exchange, distribu
 - [Zcash protocol specification](https://zips.z.cash/protocol/protocol.pdf)
 - [Existing general Ed25519 FROST educational demo](https://github.com/systemslibrarian/crypto-lab-frost-threshold), reviewed for differentiation; no code reused.
 
-The walkthrough records actual browser interactions with chapter captions and synthetic narration. It shows the dropout challenge, a fresh signing session, an exported transcript checked in the verifier, and an edited message that fails verification. [Narration and chapter timing](docs/demo/timeline.json).
+## The demo video
+
+The [92-second demo](https://frost-drill.vercel.app/demo.mp4) is a recording of the production build, driven by a script. It shows the dropout challenge, a fresh signing round with a different pair, the exported transcript checked in the page and again by the native Rust CLI, then a corrupted share and an edited message being rejected. The recorder asserts each outcome before it continues, so nothing on screen is staged. The pointer, captions, terminal card and end card are an overlay added by the recorder; narration is an ElevenLabs synthetic voice. [Captions and timing](docs/demo/timeline.json).
+
+To record it again you need `ffmpeg`, a production preview on port 4173, and an ElevenLabs key in `ELEVENLABS_API_KEY` (see `.env.example`). Narration is cached, so only reworded lines are generated again.
+
+```sh
+npm run build && npm run preview -- --port 4173 &
+npm run demo
+```
+
+## Project layout
+
+| Path | What it holds |
+|---|---|
+| `crates/crypto/` | Rust engine: dealer key generation, both FROST rounds, failure modes, transcript verification, and the `verify` CLI |
+| `src/` | TypeScript UI: the signing lab (`main.ts`), dropout challenge (`challenge.ts`), demo player, styles |
+| `tests/` | Playwright end-to-end and accessibility tests against the real WASM build |
+| `scripts/` | WASM build helper, Vercel packaging, and the demo recorder (`record-demo.mjs`, `demo/`) |
+| `docs/` | Screenshots, an example transcript, asset provenance and deployment notes |
 
 ## License
 

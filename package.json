@@ -11,6 +11,7 @@
     "build": "npm run build:wasm && npm run build:ui",
     "preview": "vite preview --host 127.0.0.1",
     "package:vercel": "node scripts/package-vercel.mjs",
+    "demo": "node scripts/record-demo.mjs",
     "test:crypto": "cargo test --manifest-path crates/crypto/Cargo.toml",
     "test:e2e": "playwright test",
     "test": "npm run test:crypto && npm run test:e2e"
